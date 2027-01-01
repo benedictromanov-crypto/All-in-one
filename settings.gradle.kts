@@ -19,5 +19,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "All-in-One"
+rootProject.name = "Central"
 include(":app")

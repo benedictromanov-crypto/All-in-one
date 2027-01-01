@@ -1,0 +1,454 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function hasNoIdKey() {
+      return !('id' in incoming());
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function isValidStr(v, minLen, maxLen) {
+      return v is string && v.size() >= minLen && v.size() <= maxLen;
+    }
+
+    function optStr(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function optNum(data, key, minVal, maxVal) {
+      return !(key in data) || (data[key] is number && data[key] >= minVal && data[key] <= maxVal);
+    }
+
+    function optList(data, key, maxItems) {
+      return !(key in data) || (data[key] is list && data[key].size() <= maxItems);
+    }
+
+    function isRecentTime(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function hasValidTimestampsOnCreate() {
+      return isRecentTime(incoming().createdAt) && isRecentTime(incoming().updatedAt);
+    }
+
+    function hasValidTimestampsOnUpdate() {
+      return incoming().createdAt == existing().createdAt && isRecentTime(incoming().updatedAt);
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasOnly([
+          'displayName', 'email', 'photoUrl', 'activeSpaceId',
+          'favoriteTools', 'dashboardWidgets', 'accentColor', 'createdAt', 'updatedAt'
+        ])
+        && isValidStr(data.displayName, 1, 100)
+        && optStr(data, 'email', 160)
+        && optStr(data, 'photoUrl', 500)
+        && optStr(data, 'activeSpaceId', 128)
+        && optList(data, 'favoriteTools', 30)
+        && optList(data, 'dashboardWidgets', 24)
+        && optStr(data, 'accentColor', 32);
+    }
+
+    function isValidTask(data) {
+      return data.keys().hasOnly([
+          'title', 'description', 'priority', 'category', 'tags', 'subtasks',
+          'dueAtMillis', 'recurrence', 'completed', 'projectId', 'assigneeName',
+          'sharedSpaceId', 'attachmentName', 'comments', 'history', 'createdAt', 'updatedAt'
+        ])
+        && isValidStr(data.title, 1, 180)
+        && optStr(data, 'description', 4000)
+        && data.priority in ['LOW', 'MEDIUM', 'HIGH', 'URGENT']
+        && optStr(data, 'category', 64)
+        && optList(data, 'tags', 20)
+        && optList(data, 'subtasks', 50)
+        && optNum(data, 'dueAtMillis', 0, 9999999999999)
+        && (!('recurrence' in data) || data.recurrence in ['NONE', 'DAILY', 'WEEKLY', 'MONTHLY'])
+        && data.completed is bool
+        && optStr(data, 'projectId', 128)
+        && optStr(data, 'assigneeName', 100)
+        && optStr(data, 'sharedSpaceId', 128)
+        && optStr(data, 'attachmentName', 256)
+        && optList(data, 'comments', 100)
+        && optList(data, 'history', 100);
+    }
+
+    function isValidProject(data) {
+      return data.keys().hasOnly([
+          'title', 'objective', 'status', 'milestones', 'startMillis', 'endMillis',
+          'ownerName', 'progressPercent', 'attachmentName', 'history', 'createdAt', 'updatedAt'
+        ])
+        && isValidStr(data.title, 1, 180)
+        && optStr(data, 'objective', 2000)
+        && data.status in ['BACKLOG', 'IN_PROGRESS', 'REVIEW', 'DONE']
+        && optList(data, 'milestones', 60)
+        && optNum(data, 'startMillis', 0, 9999999999999)
+        && optNum(data, 'endMillis', 0, 9999999999999)
+        && optStr(data, 'ownerName', 100)
+        && data.progressPercent is number && data.progressPercent >= 0 && data.progressPercent <= 100
+        && optStr(data, 'attachmentName', 256)
+        && optList(data, 'history', 100);
+    }
+
+    function isValidEvent(data) {
+      return data.keys().hasOnly([
+          'title', 'description', 'location', 'category', 'colorHex', 'startMillis',
+          'endMillis', 'recurrence', 'reminderMinutes', 'participants', 'completed',
+          'sharedSpaceId', 'createdAt', 'updatedAt'
+        ])
+        && isValidStr(data.title, 1, 180)
+        && optStr(data, 'description', 2000)
+        && optStr(data, 'location', 240)
+        && optStr(data, 'category', 64)
+        && optStr(data, 'colorHex', 16)
+        && data.startMillis is number && data.startMillis >= 0
+        && data.endMillis is number && data.endMillis >= data.startMillis
+        && (!('recurrence' in data) || data.recurrence in ['NONE', 'DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY'])
+        && optNum(data, 'reminderMinutes', 0, 10080)
+        && optList(data, 'participants', 30)
+        && data.completed is bool
+        && optStr(data, 'sharedSpaceId', 128);
+    }
+
+    function isValidHabit(data) {
+      return data.keys().hasOnly([
+          'title', 'frequency', 'reminderTime', 'streak', 'bestStreak',
+          'completedDates', 'createdAt', 'updatedAt'
+        ])
+        && isValidStr(data.title, 1, 120)
+        && data.frequency in ['DAILY', 'WEEKDAYS', 'WEEKLY']
+        && optStr(data, 'reminderTime', 16)
+        && data.streak is number && data.streak >= 0 && data.streak <= 100000
+        && data.bestStreak is number && data.bestStreak >= 0 && data.bestStreak <= 100000
+        && optList(data, 'completedDates', 400);
+    }
+
+    function isValidTransaction(data) {
+      return data.keys().hasOnly([
+          'kind', 'title', 'description', 'category', 'amount', 'dateMillis',
+          'paymentMethod', 'source', 'recurrence', 'paid', 'dueMillis',
+          'targetAmount', 'limitAmount', 'projectId', 'receiptNote', 'createdAt', 'updatedAt'
+        ])
+        && data.kind in ['INCOME', 'EXPENSE', 'BILL', 'GOAL', 'SUBSCRIPTION', 'BUDGET']
+        && isValidStr(data.title, 1, 160)
+        && optStr(data, 'description', 1000)
+        && isValidStr(data.category, 1, 64)
+        && data.amount is number && data.amount >= 0 && data.amount <= 999999999
+        && data.dateMillis is number && data.dateMillis >= 0
+        && optStr(data, 'paymentMethod', 64)
+        && optStr(data, 'source', 120)
+        && (!('recurrence' in data) || data.recurrence in ['NONE', 'WEEKLY', 'MONTHLY', 'YEARLY'])
+        && data.paid is bool
+        && optNum(data, 'dueMillis', 0, 9999999999999)
+        && optNum(data, 'targetAmount', 0, 999999999)
+        && optNum(data, 'limitAmount', 0, 999999999)
+        && optStr(data, 'projectId', 128)
+        && optStr(data, 'receiptNote', 500);
+    }
+
+    function isValidNote(data) {
+      return data.keys().hasOnly([
+          'title', 'content', 'folder', 'subfolder', 'noteType', 'tags',
+          'linkedNoteIds', 'attachmentName', 'pinned', 'favorite', 'archived',
+          'protectedNote', 'history', 'createdAt', 'updatedAt'
+        ])
+        && isValidStr(data.title, 1, 200)
+        && isValidStr(data.content, 0, 40000)
+        && optStr(data, 'folder', 80)
+        && optStr(data, 'subfolder', 80)
+        && data.noteType in ['QUICK', 'DIARY', 'IDEAS', 'PROJECT', 'STUDY', 'SHOPPING', 'DRAFT', 'PROTECTED']
+        && optList(data, 'tags', 25)
+        && optList(data, 'linkedNoteIds', 30)
+        && optStr(data, 'attachmentName', 256)
+        && data.pinned is bool
+        && data.favorite is bool
+        && data.archived is bool
+        && data.protectedNote is bool
+        && optList(data, 'history', 50);
+    }
+
+    function isValidDocument(data) {
+      return data.keys().hasOnly([
+          'title', 'category', 'expiryMillis', 'important', 'attachmentName',
+          'mimeType', 'notes', 'history', 'createdAt', 'updatedAt'
+        ])
+        && isValidStr(data.title, 1, 180)
+        && isValidStr(data.category, 1, 64)
+        && optNum(data, 'expiryMillis', 0, 9999999999999)
+        && data.important is bool
+        && optStr(data, 'attachmentName', 256)
+        && optStr(data, 'mimeType', 128)
+        && optStr(data, 'notes', 2000)
+        && optList(data, 'history', 50);
+    }
+
+    function isValidContact(data) {
+      return data.keys().hasOnly([
+          'name', 'phone', 'email', 'address', 'category', 'birthday',
+          'notes', 'history', 'createdAt', 'updatedAt'
+        ])
+        && isValidStr(data.name, 1, 140)
+        && optStr(data, 'phone', 40)
+        && optStr(data, 'email', 160)
+        && optStr(data, 'address', 300)
+        && isValidStr(data.category, 1, 64)
+        && optStr(data, 'birthday', 32)
+        && optStr(data, 'notes', 2000)
+        && optList(data, 'history', 50);
+    }
+
+    function isValidHomeItem(data) {
+      return data.keys().hasOnly([
+          'section', 'title', 'category', 'location', 'quantity', 'minQuantity',
+          'estimatedValue', 'condition', 'dueMillis', 'ingredients',
+          'instructions', 'completed', 'createdAt', 'updatedAt'
+        ])
+        && data.section in ['INVENTORY', 'MAINTENANCE', 'PANTRY', 'CLEANING', 'RECIPE', 'MEAL']
+        && isValidStr(data.title, 1, 180)
+        && optStr(data, 'category', 64)
+        && optStr(data, 'location', 120)
+        && optNum(data, 'quantity', 0, 1000000)
+        && optNum(data, 'minQuantity', 0, 1000000)
+        && optNum(data, 'estimatedValue', 0, 999999999)
+        && optStr(data, 'condition', 64)
+        && optNum(data, 'dueMillis', 0, 9999999999999)
+        && optList(data, 'ingredients', 80)
+        && optStr(data, 'instructions', 8000)
+        && data.completed is bool;
+    }
+
+    function isValidLifeItem(data) {
+      return data.keys().hasOnly([
+          'module', 'title', 'subtype', 'status', 'rating', 'progress',
+          'target', 'dateMillis', 'secondaryValue', 'notes', 'tags',
+          'sharedFlag', 'createdAt', 'updatedAt'
+        ])
+        && data.module in ['MEDIA', 'STUDY_SUBJECT', 'FLASHCARD', 'HEALTH_LOG', 'HEALTH_MED', 'TRIP', 'VEHICLE']
+        && isValidStr(data.title, 1, 200)
+        && isValidStr(data.subtype, 1, 48)
+        && optStr(data, 'status', 64)
+        && optNum(data, 'rating', 0, 10)
+        && optNum(data, 'progress', 0, 1000000)
+        && optNum(data, 'target', 0, 1000000)
+        && optNum(data, 'dateMillis', 0, 9999999999999)
+        && optStr(data, 'secondaryValue', 2000)
+        && optStr(data, 'notes', 4000)
+        && optList(data, 'tags', 20)
+        && (!('sharedFlag' in data) || data.sharedFlag is bool);
+    }
+
+    function isValidSpace(data) {
+      return data.keys().hasOnly([
+          'name', 'inviteCode', 'ownerId', 'memberUids', 'memberNames', 'createdAt', 'updatedAt'
+        ])
+        && isValidStr(data.name, 1, 80)
+        && isValidId(data.inviteCode)
+        && isValidStr(data.ownerId, 1, 128)
+        && data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 10
+        && data.ownerId in data.memberUids
+        && (!('memberNames' in data) || data.memberNames is map);
+    }
+
+    function isValidSharedItem(data) {
+      return data.keys().hasOnly([
+          'kind', 'title', 'description', 'category', 'amount', 'paidByUid',
+          'paidByName', 'splitMode', 'splitRatio', 'settled', 'completed',
+          'dueAtMillis', 'authorUid', 'authorName', 'memberUids', 'createdAt', 'updatedAt'
+        ])
+        && data.kind in ['TASK', 'EVENT', 'NOTE', 'SHOPPING', 'MEDIA', 'EXPENSE_SPLIT']
+        && isValidStr(data.title, 1, 180)
+        && optStr(data, 'description', 4000)
+        && optStr(data, 'category', 64)
+        && optNum(data, 'amount', 0, 999999999)
+        && optStr(data, 'paidByUid', 128)
+        && optStr(data, 'paidByName', 100)
+        && (!('splitMode' in data) || data.splitMode in ['EQUAL', 'PROPORTIONAL'])
+        && optNum(data, 'splitRatio', 0, 100)
+        && data.settled is bool
+        && data.completed is bool
+        && optNum(data, 'dueAtMillis', 0, 9999999999999)
+        && isValidStr(data.authorUid, 1, 128)
+        && optStr(data, 'authorName', 100)
+        && data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 10;
+    }
+
+    function isValidMessage(data) {
+      return data.keys().hasOnly([
+          'text', 'senderUid', 'senderName', 'reaction', 'memberUids', 'createdAt', 'updatedAt'
+        ])
+        && isValidStr(data.text, 1, 2000)
+        && isValidStr(data.senderUid, 1, 128)
+        && isValidStr(data.senderName, 1, 100)
+        && optStr(data, 'reaction', 16)
+        && data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 10;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(userId) && hasNoIdKey()
+        && isValidUserProfile(incoming()) && hasValidTimestampsOnCreate();
+      allow update: if isOwner(userId) && hasNoIdKey()
+        && isValidUserProfile(incoming()) && hasValidTimestampsOnUpdate();
+      allow delete: if isOwner(userId);
+
+      match /tasks/{taskId} {
+        allow get, list, delete: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(taskId) && hasNoIdKey()
+          && isValidTask(incoming()) && hasValidTimestampsOnCreate();
+        allow update: if isOwner(userId) && hasNoIdKey()
+          && isValidTask(incoming()) && hasValidTimestampsOnUpdate();
+      }
+
+      match /projects/{projectId} {
+        allow get, list, delete: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(projectId) && hasNoIdKey()
+          && isValidProject(incoming()) && hasValidTimestampsOnCreate();
+        allow update: if isOwner(userId) && hasNoIdKey()
+          && isValidProject(incoming()) && hasValidTimestampsOnUpdate();
+      }
+
+      match /events/{eventId} {
+        allow get, list, delete: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(eventId) && hasNoIdKey()
+          && isValidEvent(incoming()) && hasValidTimestampsOnCreate();
+        allow update: if isOwner(userId) && hasNoIdKey()
+          && isValidEvent(incoming()) && hasValidTimestampsOnUpdate();
+      }
+
+      match /habits/{habitId} {
+        allow get, list, delete: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(habitId) && hasNoIdKey()
+          && isValidHabit(incoming()) && hasValidTimestampsOnCreate();
+        allow update: if isOwner(userId) && hasNoIdKey()
+          && isValidHabit(incoming()) && hasValidTimestampsOnUpdate();
+      }
+
+      match /transactions/{txId} {
+        allow get, list, delete: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(txId) && hasNoIdKey()
+          && isValidTransaction(incoming()) && hasValidTimestampsOnCreate();
+        allow update: if isOwner(userId) && hasNoIdKey()
+          && isValidTransaction(incoming()) && hasValidTimestampsOnUpdate();
+      }
+
+      match /notes/{noteId} {
+        allow get, list, delete: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(noteId) && hasNoIdKey()
+          && isValidNote(incoming()) && hasValidTimestampsOnCreate();
+        allow update: if isOwner(userId) && hasNoIdKey()
+          && isValidNote(incoming()) && hasValidTimestampsOnUpdate();
+      }
+
+      match /documents/{docId} {
+        allow get, list, delete: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(docId) && hasNoIdKey()
+          && isValidDocument(incoming()) && hasValidTimestampsOnCreate();
+        allow update: if isOwner(userId) && hasNoIdKey()
+          && isValidDocument(incoming()) && hasValidTimestampsOnUpdate();
+      }
+
+      match /contacts/{contactId} {
+        allow get, list, delete: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(contactId) && hasNoIdKey()
+          && isValidContact(incoming()) && hasValidTimestampsOnCreate();
+        allow update: if isOwner(userId) && hasNoIdKey()
+          && isValidContact(incoming()) && hasValidTimestampsOnUpdate();
+      }
+
+      match /homeItems/{itemId} {
+        allow get, list, delete: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(itemId) && hasNoIdKey()
+          && isValidHomeItem(incoming()) && hasValidTimestampsOnCreate();
+        allow update: if isOwner(userId) && hasNoIdKey()
+          && isValidHomeItem(incoming()) && hasValidTimestampsOnUpdate();
+      }
+
+      match /lifeItems/{itemId} {
+        allow get, list, delete: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(itemId) && hasNoIdKey()
+          && isValidLifeItem(incoming()) && hasValidTimestampsOnCreate();
+        allow update: if isOwner(userId) && hasNoIdKey()
+          && isValidLifeItem(incoming()) && hasValidTimestampsOnUpdate();
+      }
+    }
+
+    match /spaces/{spaceId} {
+      allow get: if isSignedIn();
+      allow list: if isSignedIn() && request.auth.uid in existing().memberUids;
+      allow create: if isSignedIn() && isValidId(spaceId) && hasNoIdKey()
+        && incoming().ownerId == request.auth.uid
+        && incoming().inviteCode == spaceId
+        && incoming().memberUids.size() == 1
+        && request.auth.uid in incoming().memberUids
+        && isValidSpace(incoming()) && hasValidTimestampsOnCreate();
+      allow update: if isSignedIn() && hasNoIdKey()
+        && incoming().ownerId == existing().ownerId
+        && incoming().inviteCode == existing().inviteCode
+        && isValidSpace(incoming()) && hasValidTimestampsOnUpdate()
+        && (
+          (request.auth.uid in existing().memberUids)
+          || (
+            !(request.auth.uid in existing().memberUids)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberUids', 'memberNames', 'updatedAt'])
+            && incoming().memberUids.hasAll(existing().memberUids)
+            && incoming().memberUids.size() == existing().memberUids.size() + 1
+            && request.auth.uid in incoming().memberUids
+          )
+        );
+      allow delete: if isSignedIn() && existing().ownerId == request.auth.uid;
+
+      match /sharedItems/{itemId} {
+        allow get, list: if isSignedIn() && request.auth.uid in existing().memberUids;
+        allow create: if isSignedIn() && isValidId(itemId) && hasNoIdKey()
+          && incoming().authorUid == request.auth.uid
+          && request.auth.uid in incoming().memberUids
+          && request.auth.uid in get(/databases/$(database)/documents/spaces/$(spaceId)).data.memberUids
+          && incoming().memberUids.hasAll(get(/databases/$(database)/documents/spaces/$(spaceId)).data.memberUids)
+          && isValidSharedItem(incoming()) && hasValidTimestampsOnCreate();
+        allow update: if isSignedIn()
+          && request.auth.uid in existing().memberUids
+          && hasNoIdKey()
+          && incoming().authorUid == existing().authorUid
+          && request.auth.uid in incoming().memberUids
+          && isValidSharedItem(incoming()) && hasValidTimestampsOnUpdate();
+        allow delete: if isSignedIn() && request.auth.uid in existing().memberUids;
+      }
+
+      match /messages/{messageId} {
+        allow get, list: if isSignedIn() && request.auth.uid in existing().memberUids;
+        allow create: if isSignedIn() && isValidId(messageId) && hasNoIdKey()
+          && incoming().senderUid == request.auth.uid
+          && request.auth.uid in incoming().memberUids
+          && request.auth.uid in get(/databases/$(database)/documents/spaces/$(spaceId)).data.memberUids
+          && incoming().memberUids.hasAll(get(/databases/$(database)/documents/spaces/$(spaceId)).data.memberUids)
+          && isValidMessage(incoming()) && hasValidTimestampsOnCreate();
+        allow update: if isSignedIn()
+          && request.auth.uid in existing().memberUids
+          && hasNoIdKey()
+          && incoming().senderUid == existing().senderUid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reaction', 'memberUids', 'updatedAt'])
+          && request.auth.uid in incoming().memberUids
+          && isValidMessage(incoming()) && hasValidTimestampsOnUpdate();
+        allow delete: if isSignedIn() && existing().senderUid == request.auth.uid;
+      }
+    }
+  }
+}

@@ -2,12 +2,17 @@ package com.example.domain
 
 import java.math.BigDecimal
 import java.math.RoundingMode
+import kotlin.math.E
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.ln
+import kotlin.math.log10
+import kotlin.math.pow
+import kotlin.math.sin
+import kotlin.math.sqrt
+import kotlin.math.tan
 
-/**
- * Recursive-descent arithmetic expression evaluator supporting:
- * +, -, × (*), ÷ (/), %, parentheses, unary +/-, and decimals.
- */
 object ExpressionEvaluator {
 
     sealed interface EvalResult {
@@ -20,8 +25,11 @@ object ExpressionEvaluator {
             .replace("×", "*")
             .replace("÷", "/")
             .replace("−", "-")
+            .replace("π", "pi")
+            .replace("√(", "sqrt(")
             .replace(",", "")
             .replace(" ", "")
+            .lowercase()
         if (cleaned.isEmpty()) return EvalResult.Error
 
         return try {
@@ -38,7 +46,7 @@ object ExpressionEvaluator {
     }
 
     fun formatNumber(value: Double): String {
-        if (!value.isFinite()) return "Error"
+        if (!value.isFinite()) return "Erro"
         val normalized = if (abs(value) < 1e-12) 0.0 else value
         val bd = BigDecimal.valueOf(normalized)
             .setScale(10, RoundingMode.HALF_UP)
@@ -59,7 +67,7 @@ object ExpressionEvaluator {
         val intPart = parts[0]
         val grouped = buildString {
             for (i in intPart.indices) {
-                if (i > 0 && (intPart.length - i) % 3 == 0) append(',')
+                if (i > 0 && (intPart.length - i) % 3 == 0) append(' ')
                 append(intPart[i])
             }
         }
@@ -71,39 +79,28 @@ object ExpressionEvaluator {
         private var pos = 0
 
         fun isAtEnd(): Boolean = pos >= input.length
-
         private fun peek(): Char? = if (pos < input.length) input[pos] else null
-
         private fun consume(): Char = input[pos++]
 
         fun parseExpression(): Double {
             var value = parseTerm()
             while (true) {
                 value = when (peek()) {
-                    '+' -> {
-                        consume()
-                        value + parseTerm()
-                    }
-                    '-' -> {
-                        consume()
-                        value - parseTerm()
-                    }
+                    '+' -> { consume(); value + parseTerm() }
+                    '-' -> { consume(); value - parseTerm() }
                     else -> return value
                 }
             }
         }
 
         private fun parseTerm(): Double {
-            var value = parseUnary()
+            var value = parsePower()
             while (true) {
                 value = when (peek()) {
-                    '*' -> {
-                        consume()
-                        value * parseUnary()
-                    }
+                    '*' -> { consume(); value * parsePower() }
                     '/' -> {
                         consume()
-                        val divisor = parseUnary()
+                        val divisor = parsePower()
                         if (abs(divisor) < 1e-15) throw ArithmeticException("Division by zero")
                         value / divisor
                     }
@@ -112,16 +109,20 @@ object ExpressionEvaluator {
             }
         }
 
+        private fun parsePower(): Double {
+            val base = parseUnary()
+            return if (peek() == '^') {
+                consume()
+                base.pow(parsePower())
+            } else {
+                base
+            }
+        }
+
         private fun parseUnary(): Double {
             return when (peek()) {
-                '+' -> {
-                    consume()
-                    parseUnary()
-                }
-                '-' -> {
-                    consume()
-                    -parseUnary()
-                }
+                '+' -> { consume(); parseUnary() }
+                '-' -> { consume(); -parseUnary() }
                 else -> parsePostfix()
             }
         }
@@ -136,12 +137,42 @@ object ExpressionEvaluator {
         }
 
         private fun parsePrimary(): Double {
-            if (peek() == '(') {
+            val ch = peek() ?: throw IllegalArgumentException("Unexpected end")
+            if (ch == '(') {
                 consume()
                 val value = parseExpression()
-                if (peek() != ')') throw IllegalArgumentException("Missing closing parenthesis")
+                if (peek() != ')') throw IllegalArgumentException("Missing )")
                 consume()
                 return value
+            }
+            if (ch.isLetter()) {
+                val start = pos
+                while (peek()?.isLetter() == true) consume()
+                val ident = input.substring(start, pos)
+                return when (ident) {
+                    "pi" -> PI
+                    "e" -> E
+                    else -> {
+                        if (peek() != '(') throw IllegalArgumentException("Unknown ident $ident")
+                        consume()
+                        val arg = parseExpression()
+                        if (peek() != ')') throw IllegalArgumentException("Missing )")
+                        consume()
+                        when (ident) {
+                            "sin" -> sin(Math.toRadians(arg))
+                            "cos" -> cos(Math.toRadians(arg))
+                            "tan" -> tan(Math.toRadians(arg))
+                            "sqrt" -> {
+                                if (arg < 0) throw IllegalArgumentException("Negative sqrt")
+                                sqrt(arg)
+                            }
+                            "log" -> log10(arg)
+                            "ln" -> ln(arg)
+                            "abs" -> abs(arg)
+                            else -> throw IllegalArgumentException("Unknown function $ident")
+                        }
+                    }
+                }
             }
             return parseNumber()
         }

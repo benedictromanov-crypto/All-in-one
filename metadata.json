@@ -1,6 +1,6 @@
 {
-  "name": "All-in-One",
-  "description": "Precision All-in-One utility toolkit featuring calculator, unit converter, focus timer, stopwatch, scratchpad, and secure generators.",
+  "name": "Central",
+  "description": "Plataforma multifuncional integrada de organização pessoal e compartilhada, administração, finanças, calculadoras, anotações, cofre de senhas, ferramentas, entretenimento, estudos e IA.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

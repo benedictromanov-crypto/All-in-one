@@ -1,0 +1,345 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile, dashboard preferences, and active shared space link.",
+      "type": "object",
+      "properties": {
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "activeSpaceId": { "type": "string" },
+        "favoriteTools": { "type": "array", "items": { "type": "string" } },
+        "dashboardWidgets": { "type": "array", "items": { "type": "string" } },
+        "accentColor": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["displayName", "createdAt", "updatedAt"]
+    },
+    "TaskRecord": {
+      "title": "TaskRecord",
+      "description": "Personal task with subtasks, priority, recurrence, project link, comments, and history.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "priority": { "type": "string" },
+        "category": { "type": "string" },
+        "tags": { "type": "array", "items": { "type": "string" } },
+        "subtasks": { "type": "array", "items": { "type": "string" } },
+        "dueAtMillis": { "type": "number" },
+        "recurrence": { "type": "string" },
+        "completed": { "type": "boolean" },
+        "projectId": { "type": "string" },
+        "assigneeName": { "type": "string" },
+        "sharedSpaceId": { "type": "string" },
+        "attachmentName": { "type": "string" },
+        "comments": { "type": "array", "items": { "type": "string" } },
+        "history": { "type": "array", "items": { "type": "string" } },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "priority", "completed", "createdAt", "updatedAt"]
+    },
+    "ProjectRecord": {
+      "title": "ProjectRecord",
+      "description": "Project with objective, Kanban status, milestones, dates, and progress.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "objective": { "type": "string" },
+        "status": { "type": "string" },
+        "milestones": { "type": "array", "items": { "type": "string" } },
+        "startMillis": { "type": "number" },
+        "endMillis": { "type": "number" },
+        "ownerName": { "type": "string" },
+        "progressPercent": { "type": "number" },
+        "attachmentName": { "type": "string" },
+        "history": { "type": "array", "items": { "type": "string" } },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "status", "progressPercent", "createdAt", "updatedAt"]
+    },
+    "EventRecord": {
+      "title": "EventRecord",
+      "description": "Calendar event or appointment with category color, recurrence, and participants.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "location": { "type": "string" },
+        "category": { "type": "string" },
+        "colorHex": { "type": "string" },
+        "startMillis": { "type": "number" },
+        "endMillis": { "type": "number" },
+        "recurrence": { "type": "string" },
+        "reminderMinutes": { "type": "number" },
+        "participants": { "type": "array", "items": { "type": "string" } },
+        "completed": { "type": "boolean" },
+        "sharedSpaceId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "startMillis", "endMillis", "completed", "createdAt", "updatedAt"]
+    },
+    "HabitRecord": {
+      "title": "HabitRecord",
+      "description": "Daily or weekly habit with streak tracking and completion dates.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "frequency": { "type": "string" },
+        "reminderTime": { "type": "string" },
+        "streak": { "type": "number" },
+        "bestStreak": { "type": "number" },
+        "completedDates": { "type": "array", "items": { "type": "string" } },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "frequency", "streak", "bestStreak", "createdAt", "updatedAt"]
+    },
+    "FinanceRecord": {
+      "title": "FinanceRecord",
+      "description": "Income, expense, bill, budget, savings goal, or subscription record.",
+      "type": "object",
+      "properties": {
+        "kind": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "category": { "type": "string" },
+        "amount": { "type": "number" },
+        "dateMillis": { "type": "number" },
+        "paymentMethod": { "type": "string" },
+        "source": { "type": "string" },
+        "recurrence": { "type": "string" },
+        "paid": { "type": "boolean" },
+        "dueMillis": { "type": "number" },
+        "targetAmount": { "type": "number" },
+        "limitAmount": { "type": "number" },
+        "projectId": { "type": "string" },
+        "receiptNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["kind", "title", "category", "amount", "dateMillis", "paid", "createdAt", "updatedAt"]
+    },
+    "NoteRecord": {
+      "title": "NoteRecord",
+      "description": "Structured markdown/rich note with folder hierarchy, tags, and edit history.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "folder": { "type": "string" },
+        "subfolder": { "type": "string" },
+        "noteType": { "type": "string" },
+        "tags": { "type": "array", "items": { "type": "string" } },
+        "linkedNoteIds": { "type": "array", "items": { "type": "string" } },
+        "attachmentName": { "type": "string" },
+        "pinned": { "type": "boolean" },
+        "favorite": { "type": "boolean" },
+        "archived": { "type": "boolean" },
+        "protectedNote": { "type": "boolean" },
+        "history": { "type": "array", "items": { "type": "string" } },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "content", "noteType", "pinned", "favorite", "archived", "protectedNote", "createdAt", "updatedAt"]
+    },
+    "DocumentRecord": {
+      "title": "DocumentRecord",
+      "description": "Administrative document metadata with expiry tracking and attachment reference.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "category": { "type": "string" },
+        "expiryMillis": { "type": "number" },
+        "important": { "type": "boolean" },
+        "attachmentName": { "type": "string" },
+        "mimeType": { "type": "string" },
+        "notes": { "type": "string" },
+        "history": { "type": "array", "items": { "type": "string" } },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "important", "createdAt", "updatedAt"]
+    },
+    "ContactRecord": {
+      "title": "ContactRecord",
+      "description": "Personal contact entry with birthday, category, and interaction history.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "address": { "type": "string" },
+        "category": { "type": "string" },
+        "birthday": { "type": "string" },
+        "notes": { "type": "string" },
+        "history": { "type": "array", "items": { "type": "string" } },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "category", "createdAt", "updatedAt"]
+    },
+    "HomeItemRecord": {
+      "title": "HomeItemRecord",
+      "description": "Home inventory, maintenance, pantry, cleaning task, recipe, or meal plan.",
+      "type": "object",
+      "properties": {
+        "section": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string" },
+        "location": { "type": "string" },
+        "quantity": { "type": "number" },
+        "minQuantity": { "type": "number" },
+        "estimatedValue": { "type": "number" },
+        "condition": { "type": "string" },
+        "dueMillis": { "type": "number" },
+        "ingredients": { "type": "array", "items": { "type": "string" } },
+        "instructions": { "type": "string" },
+        "completed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["section", "title", "completed", "createdAt", "updatedAt"]
+    },
+    "LifeItemRecord": {
+      "title": "LifeItemRecord",
+      "description": "Entertainment, study subjects/flashcards, health logs/medications, and travel/vehicle records.",
+      "type": "object",
+      "properties": {
+        "module": { "type": "string" },
+        "title": { "type": "string" },
+        "subtype": { "type": "string" },
+        "status": { "type": "string" },
+        "rating": { "type": "number" },
+        "progress": { "type": "number" },
+        "target": { "type": "number" },
+        "dateMillis": { "type": "number" },
+        "secondaryValue": { "type": "string" },
+        "notes": { "type": "string" },
+        "tags": { "type": "array", "items": { "type": "string" } },
+        "sharedFlag": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["module", "title", "subtype", "createdAt", "updatedAt"]
+    },
+    "SharedSpace": {
+      "title": "SharedSpace",
+      "description": "Shared 2-user (or expandable) collaborative workspace.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "inviteCode": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "memberUids": { "type": "array", "items": { "type": "string" } },
+        "memberNames": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "inviteCode", "ownerId", "memberUids", "createdAt", "updatedAt"]
+    },
+    "SharedItem": {
+      "title": "SharedItem",
+      "description": "Shared task, event, note, list item, media watchlist, or split expense.",
+      "type": "object",
+      "properties": {
+        "kind": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "category": { "type": "string" },
+        "amount": { "type": "number" },
+        "paidByUid": { "type": "string" },
+        "paidByName": { "type": "string" },
+        "splitMode": { "type": "string" },
+        "splitRatio": { "type": "number" },
+        "settled": { "type": "boolean" },
+        "completed": { "type": "boolean" },
+        "dueAtMillis": { "type": "number" },
+        "authorUid": { "type": "string" },
+        "authorName": { "type": "string" },
+        "memberUids": { "type": "array", "items": { "type": "string" } },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["kind", "title", "settled", "completed", "authorUid", "memberUids", "createdAt", "updatedAt"]
+    },
+    "SpaceMessage": {
+      "title": "SpaceMessage",
+      "description": "Private 2-user chat message with optional reaction inside a shared space.",
+      "type": "object",
+      "properties": {
+        "text": { "type": "string" },
+        "senderUid": { "type": "string" },
+        "senderName": { "type": "string" },
+        "reaction": { "type": "string" },
+        "memberUids": { "type": "array", "items": { "type": "string" } },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["text", "senderUid", "senderName", "memberUids", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only user profile and preferences."
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/TaskRecord" },
+      "description": "User-owned tasks."
+    },
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/ProjectRecord" },
+      "description": "User-owned projects."
+    },
+    "/users/{userId}/events/{eventId}": {
+      "schema": { "$ref": "#/entities/EventRecord" },
+      "description": "User-owned calendar events."
+    },
+    "/users/{userId}/habits/{habitId}": {
+      "schema": { "$ref": "#/entities/HabitRecord" },
+      "description": "User-owned habits."
+    },
+    "/users/{userId}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/FinanceRecord" },
+      "description": "User-owned finance records."
+    },
+    "/users/{userId}/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/NoteRecord" },
+      "description": "User-owned notes."
+    },
+    "/users/{userId}/documents/{docId}": {
+      "schema": { "$ref": "#/entities/DocumentRecord" },
+      "description": "User-owned administrative documents."
+    },
+    "/users/{userId}/contacts/{contactId}": {
+      "schema": { "$ref": "#/entities/ContactRecord" },
+      "description": "User-owned contacts."
+    },
+    "/users/{userId}/homeItems/{itemId}": {
+      "schema": { "$ref": "#/entities/HomeItemRecord" },
+      "description": "User-owned home inventory, pantry, cleaning, and recipe items."
+    },
+    "/users/{userId}/lifeItems/{itemId}": {
+      "schema": { "$ref": "#/entities/LifeItemRecord" },
+      "description": "User-owned entertainment, study, health, and travel records."
+    },
+    "/spaces/{spaceId}": {
+      "schema": { "$ref": "#/entities/SharedSpace" },
+      "description": "Shared collaborative space between paired users."
+    },
+    "/spaces/{spaceId}/sharedItems/{itemId}": {
+      "schema": { "$ref": "#/entities/SharedItem" },
+      "description": "Shared tasks, lists, notes, and split expenses within a space."
+    },
+    "/spaces/{spaceId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/SpaceMessage" },
+      "description": "Private chat messages within a shared space."
+    }
+  }
+}

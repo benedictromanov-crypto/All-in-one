@@ -6,7 +6,13 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
-// Studio Obsidian (Dark) palette — zero generic AI purple
+enum class AccentPreset(val label: String, val darkPrimary: Color, val lightPrimary: Color, val darkContainer: Color, val lightContainer: Color) {
+    COBALT("Cobalto", Color(0xFF6495FF), Color(0xFF2454D6), Color(0xFF1A2B54), Color(0xFFE4ECFF)),
+    EMERALD("Esmeralda", Color(0xFF47C48B), Color(0xFF1B8A5A), Color(0xFF113526), Color(0xFFD6F2E4)),
+    AMBER("Âmbar", Color(0xFFE9B563), Color(0xFFB37417), Color(0xFF332613), Color(0xFFFAEDD7)),
+    CRIMSON("Rubi", Color(0xFFF07575), Color(0xFFC93D3D), Color(0xFF3D1919), Color(0xFFFCE2E2))
+}
+
 val ObsidianCanvas = Color(0xFF0A0E17)
 val ObsidianSurface = Color(0xFF121826)
 val ObsidianSurfaceHigh = Color(0xFF182032)
@@ -21,7 +27,6 @@ val ObsidianSage = Color(0xFF47C48B)
 val ObsidianRose = Color(0xFFF07575)
 val ObsidianOutline = Color(0xFF25304A)
 
-// Architectural Alabaster (Light) palette
 val AlabasterCanvas = Color(0xFFF5F3EE)
 val AlabasterSurface = Color(0xFFFFFFFF)
 val AlabasterSurfaceHigh = Color(0xFFEEECE5)
@@ -36,11 +41,11 @@ val AlabasterSage = Color(0xFF1B8A5A)
 val AlabasterRose = Color(0xFFC93D3D)
 val AlabasterOutline = Color(0xFFDAD6CC)
 
-val ObsidianDarkColorScheme = darkColorScheme(
-    primary = ObsidianCobalt,
+fun obsidianColorScheme(accent: AccentPreset = AccentPreset.COBALT) = darkColorScheme(
+    primary = accent.darkPrimary,
     onPrimary = Color(0xFF08142E),
-    primaryContainer = ObsidianCobaltContainer,
-    onPrimaryContainer = Color(0xFFD9E5FF),
+    primaryContainer = accent.darkContainer,
+    onPrimaryContainer = Color(0xFFEBF1FF),
     secondary = ObsidianBrass,
     onSecondary = Color(0xFF261905),
     secondaryContainer = ObsidianBrassContainer,
@@ -66,10 +71,10 @@ val ObsidianDarkColorScheme = darkColorScheme(
     onError = Color(0xFF2A0909)
 )
 
-val AlabasterLightColorScheme = lightColorScheme(
-    primary = AlabasterCobalt,
+fun alabasterColorScheme(accent: AccentPreset = AccentPreset.COBALT) = lightColorScheme(
+    primary = accent.lightPrimary,
     onPrimary = Color.White,
-    primaryContainer = AlabasterCobaltContainer,
+    primaryContainer = accent.lightContainer,
     onPrimaryContainer = Color(0xFF0E266B),
     secondary = AlabasterBrass,
     onSecondary = Color.White,
@@ -95,6 +100,9 @@ val AlabasterLightColorScheme = lightColorScheme(
     error = AlabasterRose,
     onError = Color.White
 )
+
+val ObsidianDarkColorScheme = obsidianColorScheme()
+val AlabasterLightColorScheme = alabasterColorScheme()
 
 @Immutable
 data class StudioExtendedColors(

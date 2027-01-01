@@ -6,50 +6,110 @@ import kotlin.math.abs
 
 enum class UnitCategory(val label: String, val units: List<UnitDef>) {
     LENGTH(
-        "Length",
+        "Comprimento",
         listOf(
-            UnitDef("m", "Meter", 1.0),
-            UnitDef("km", "Kilometer", 1000.0),
-            UnitDef("cm", "Centimeter", 0.01),
-            UnitDef("mm", "Millimeter", 0.001),
-            UnitDef("mi", "Mile", 1609.344),
-            UnitDef("yd", "Yard", 0.9144),
-            UnitDef("ft", "Foot", 0.3048),
-            UnitDef("in", "Inch", 0.0254)
+            UnitDef("m", "Metro", 1.0),
+            UnitDef("km", "Quilômetro", 1000.0),
+            UnitDef("cm", "Centímetro", 0.01),
+            UnitDef("mm", "Milímetro", 0.001),
+            UnitDef("mi", "Milha", 1609.344),
+            UnitDef("yd", "Jarda", 0.9144),
+            UnitDef("ft", "Pé", 0.3048),
+            UnitDef("in", "Polegada", 0.0254)
+        )
+    ),
+    AREA(
+        "Área",
+        listOf(
+            UnitDef("m²", "Metro²", 1.0),
+            UnitDef("km²", "Quilômetro²", 1_000_000.0),
+            UnitDef("cm²", "Centímetro²", 0.0001),
+            UnitDef("ha", "Hectare", 10_000.0),
+            UnitDef("ft²", "Pé²", 0.09290304),
+            UnitDef("ac", "Acre", 4046.8564224)
+        )
+    ),
+    VOLUME(
+        "Volume",
+        listOf(
+            UnitDef("L", "Litro", 1.0),
+            UnitDef("mL", "Mililitro", 0.001),
+            UnitDef("m³", "Metro cúbico", 1000.0),
+            UnitDef("gal", "Galão (US)", 3.785411784),
+            UnitDef("cup", "Xícara (US)", 0.2365882365),
+            UnitDef("fl oz", "Onça líquida", 0.0295735296)
         )
     ),
     WEIGHT(
-        "Mass",
+        "Massa",
         listOf(
-            UnitDef("kg", "Kilogram", 1.0),
-            UnitDef("g", "Gram", 0.001),
-            UnitDef("mg", "Milligram", 1e-6),
-            UnitDef("lb", "Pound", 0.45359237),
-            UnitDef("oz", "Ounce", 0.028349523125),
-            UnitDef("t", "Metric Ton", 1000.0)
+            UnitDef("kg", "Quilograma", 1.0),
+            UnitDef("g", "Grama", 0.001),
+            UnitDef("mg", "Miligrama", 1e-6),
+            UnitDef("lb", "Libra", 0.45359237),
+            UnitDef("oz", "Onça", 0.028349523125),
+            UnitDef("t", "Tonelada", 1000.0)
         )
     ),
     TEMPERATURE(
-        "Temp",
+        "Temperatura",
         listOf(
             UnitDef("°C", "Celsius", 1.0),
             UnitDef("°F", "Fahrenheit", 1.0),
             UnitDef("K", "Kelvin", 1.0)
         )
     ),
-    VOLUME(
-        "Volume",
+    SPEED(
+        "Velocidade",
         listOf(
-            UnitDef("L", "Liter", 1.0),
-            UnitDef("mL", "Milliliter", 0.001),
-            UnitDef("gal", "US Gallon", 3.785411784),
-            UnitDef("qt", "US Quart", 0.946352946),
-            UnitDef("cup", "US Cup", 0.2365882365),
-            UnitDef("fl oz", "Fluid Oz", 0.0295735296)
+            UnitDef("km/h", "km/h", 1.0 / 3.6),
+            UnitDef("m/s", "m/s", 1.0),
+            UnitDef("mph", "mph", 0.44704),
+            UnitDef("kn", "Nó", 0.514444444)
+        )
+    ),
+    PRESSURE(
+        "Pressão",
+        listOf(
+            UnitDef("kPa", "Quilopascal", 1000.0),
+            UnitDef("Pa", "Pascal", 1.0),
+            UnitDef("bar", "Bar", 100_000.0),
+            UnitDef("atm", "Atmosfera", 101_325.0),
+            UnitDef("psi", "PSI", 6894.75729)
+        )
+    ),
+    ENERGY(
+        "Energia",
+        listOf(
+            UnitDef("kJ", "Quilojoule", 1000.0),
+            UnitDef("J", "Joule", 1.0),
+            UnitDef("kcal", "Quilocaloria", 4184.0),
+            UnitDef("cal", "Caloria", 4.184),
+            UnitDef("kWh", "Quilowatt-hora", 3_600_000.0),
+            UnitDef("BTU", "BTU", 1055.05585)
+        )
+    ),
+    POWER(
+        "Potência",
+        listOf(
+            UnitDef("W", "Watt", 1.0),
+            UnitDef("kW", "Quilowatt", 1000.0),
+            UnitDef("MW", "Megawatt", 1_000_000.0),
+            UnitDef("hp", "Horsepower", 745.699872),
+            UnitDef("cv", "Cavalo-vapor", 735.49875)
+        )
+    ),
+    DENSITY(
+        "Densidade",
+        listOf(
+            UnitDef("kg/m³", "kg/m³", 1.0),
+            UnitDef("g/cm³", "g/cm³", 1000.0),
+            UnitDef("g/L", "g/L", 1.0),
+            UnitDef("lb/ft³", "lb/ft³", 16.0184634)
         )
     ),
     DATA(
-        "Data",
+        "Dados",
         listOf(
             UnitDef("MB", "Megabyte", 1_000_000.0),
             UnitDef("GB", "Gigabyte", 1_000_000_000.0),
@@ -58,15 +118,6 @@ enum class UnitCategory(val label: String, val units: List<UnitDef>) {
             UnitDef("MiB", "Mebibyte", 1_048_576.0),
             UnitDef("GiB", "Gibibyte", 1_073_741_824.0),
             UnitDef("B", "Byte", 1.0)
-        )
-    ),
-    SPEED(
-        "Speed",
-        listOf(
-            UnitDef("km/h", "km per hour", 1.0 / 3.6),
-            UnitDef("m/s", "m per sec", 1.0),
-            UnitDef("mph", "mi per hour", 0.44704),
-            UnitDef("kn", "Knot", 0.514444444)
         )
     )
 }

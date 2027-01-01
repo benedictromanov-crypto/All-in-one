@@ -6,7 +6,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.Density
 import androidx.core.view.WindowCompat
 import com.example.ui.motion.LocalReducedMotion
 import com.example.ui.motion.rememberReducedMotion
@@ -20,6 +22,8 @@ enum class ThemeMode {
 @Composable
 fun AllInOneTheme(
     themeMode: ThemeMode = ThemeMode.DARK,
+    accentPreset: AccentPreset = AccentPreset.COBALT,
+    uiScale: Float = 1.0f,
     content: @Composable () -> Unit
 ) {
     val isDark = when (themeMode) {
@@ -28,9 +32,14 @@ fun AllInOneTheme(
         ThemeMode.LIGHT -> false
     }
 
-    val colorScheme = if (isDark) ObsidianDarkColorScheme else AlabasterLightColorScheme
+    val colorScheme = if (isDark) obsidianColorScheme(accentPreset) else alabasterColorScheme(accentPreset)
     val extendedColors = if (isDark) DarkStudioColors else LightStudioColors
     val reducedMotion = rememberReducedMotion()
+    val currentDensity = LocalDensity.current
+    val scaledDensity = Density(
+        density = currentDensity.density,
+        fontScale = currentDensity.fontScale * uiScale.coerceIn(0.9f, 1.2f)
+    )
 
     val view = LocalView.current
     if (!view.isInEditMode) {
@@ -46,7 +55,8 @@ fun AllInOneTheme(
 
     CompositionLocalProvider(
         LocalStudioColors provides extendedColors,
-        LocalReducedMotion provides reducedMotion
+        LocalReducedMotion provides reducedMotion,
+        LocalDensity provides scaledDensity
     ) {
         MaterialTheme(
             colorScheme = colorScheme,

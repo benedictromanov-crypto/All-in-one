@@ -4,7 +4,6 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
@@ -16,18 +15,17 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Calculate
-import androidx.compose.material.icons.outlined.Dashboard
-import androidx.compose.material.icons.outlined.Handyman
-import androidx.compose.material.icons.outlined.SwapHoriz
-import androidx.compose.material.icons.outlined.Timer
-import androidx.compose.material.icons.rounded.Calculate
-import androidx.compose.material.icons.rounded.Dashboard
-import androidx.compose.material.icons.rounded.Handyman
-import androidx.compose.material.icons.rounded.SwapHoriz
-import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
+import androidx.compose.material.icons.outlined.Apps
+import androidx.compose.material.icons.outlined.Build
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.Build
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -41,7 +39,10 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -56,34 +57,50 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.credentials.CredentialManager
+import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.example.ui.AllInOneViewModel
-import com.example.ui.StudioTab
+import com.example.data.CentralRepository
+import com.example.data.PreferencesRepository
+import com.example.security.AuthManager
+import com.example.security.VaultCrypto
+import com.example.security.configureAppCheck
+import com.example.ui.CentralViewModel
+import com.example.ui.ToolsAndAiViewModel
 import com.example.ui.components.PreferencesSheet
 import com.example.ui.components.StudioDotBackground
 import com.example.ui.motion.LocalReducedMotion
 import com.example.ui.motion.MotionTokens
-import com.example.ui.screens.CalculatorScreen
-import com.example.ui.screens.ConverterScreen
-import com.example.ui.screens.HubScreen
-import com.example.ui.screens.StudioScreen
-import com.example.ui.screens.TimerScreen
+import com.example.ui.screens.AuthScreen
+import com.example.ui.screens.CentralHubScreen
+import com.example.ui.screens.CentralTab
+import com.example.ui.screens.DashboardScreen
+import com.example.ui.screens.FinanceScreen
+import com.example.ui.screens.OrgTab
+import com.example.ui.screens.OrganizationScreen
+import com.example.ui.screens.ToolsHubScreen
+import com.example.ui.screens.ToolsTab
 import com.example.ui.theme.AllInOneTheme
 import com.example.ui.theme.StudioTheme
+import com.google.firebase.Firebase
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.auth
 import kotlinx.coroutines.launch
 
 object AppRoutes {
-    const val ROUTE_HUB = "hub"
-    const val ROUTE_CALC = "calc"
-    const val ROUTE_CONVERT = "convert"
-    const val ROUTE_TIMER = "timer"
-    const val ROUTE_STUDIO = "studio"
+    const val ROUTE_HOME = "home"
+    const val ROUTE_ORG = "org"
+    const val ROUTE_FINANCE = "finance"
+    const val ROUTE_TOOLS = "tools"
+    const val ROUTE_CENTRAL = "central"
 }
 
 private data class NavDestination(
@@ -95,48 +112,133 @@ private data class NavDestination(
 )
 
 private val TopDestinations = listOf(
-    NavDestination(AppRoutes.ROUTE_HUB, R.string.nav_hub, Icons.Rounded.Dashboard, Icons.Outlined.Dashboard, "nav_hub"),
-    NavDestination(AppRoutes.ROUTE_CALC, R.string.nav_calc, Icons.Rounded.Calculate, Icons.Outlined.Calculate, "nav_calc"),
-    NavDestination(AppRoutes.ROUTE_CONVERT, R.string.nav_convert, Icons.Rounded.SwapHoriz, Icons.Outlined.SwapHoriz, "nav_convert"),
-    NavDestination(AppRoutes.ROUTE_TIMER, R.string.nav_timer, Icons.Rounded.Timer, Icons.Outlined.Timer, "nav_timer"),
-    NavDestination(AppRoutes.ROUTE_STUDIO, R.string.nav_studio, Icons.Rounded.Handyman, Icons.Outlined.Handyman, "nav_studio")
+    NavDestination(AppRoutes.ROUTE_HOME, R.string.nav_home, Icons.Rounded.Home, Icons.Outlined.Home, "nav_home"),
+    NavDestination(AppRoutes.ROUTE_ORG, R.string.nav_org, Icons.Rounded.CalendarMonth, Icons.Outlined.CalendarMonth, "nav_org"),
+    NavDestination(AppRoutes.ROUTE_FINANCE, R.string.nav_finance, Icons.Rounded.AccountBalanceWallet, Icons.Outlined.AccountBalanceWallet, "nav_finance"),
+    NavDestination(AppRoutes.ROUTE_TOOLS, R.string.nav_tools, Icons.Rounded.Build, Icons.Outlined.Build, "nav_tools"),
+    NavDestination(AppRoutes.ROUTE_CENTRAL, R.string.nav_central, Icons.Rounded.Apps, Icons.Outlined.Apps, "nav_central")
 )
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        configureAppCheck(this, intent)
         enableEdgeToEdge()
         setContent {
-            val viewModel: AllInOneViewModel = viewModel()
-            val prefs by viewModel.preferences.collectAsStateWithLifecycle()
-            AllInOneTheme(themeMode = prefs.themeMode) {
-                AllInOneApp(viewModel = viewModel)
+            val context = LocalContext.current
+            val prefsRepo = remember(context) { PreferencesRepository(context.applicationContext) }
+            val prefs by prefsRepo.preferencesFlow.collectAsStateWithLifecycle(initialValue = com.example.data.UserPreferences())
+
+            AllInOneTheme(
+                themeMode = prefs.themeMode,
+                accentPreset = prefs.accentPreset,
+                uiScale = prefs.uiScale
+            ) {
+                AppNavigation(prefsRepo = prefsRepo)
             }
         }
     }
 }
 
 @Composable
-private fun AllInOneApp(viewModel: AllInOneViewModel) {
+private fun AppNavigation(prefsRepo: PreferencesRepository) {
+    var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
+
+    DisposableEffect(Unit) {
+        val listener = FirebaseAuth.AuthStateListener { auth ->
+            currentUser = auth.currentUser
+        }
+        Firebase.auth.addAuthStateListener(listener)
+        onDispose { Firebase.auth.removeAuthStateListener(listener) }
+    }
+
+    val user = currentUser
+    if (user == null) {
+        AuthScreen(onAuthSuccess = { currentUser = Firebase.auth.currentUser })
+    } else {
+        val uid = user.uid
+        val context = LocalContext.current.applicationContext
+        key(uid) {
+            val repo = remember(uid) { CentralRepository(context) }
+            val vaultCrypto = remember(uid) { VaultCrypto(context) }
+
+            val centralVm: CentralViewModel = viewModel(
+                key = "central_$uid",
+                factory = viewModelFactory {
+                    initializer { CentralViewModel(uid, repo, prefsRepo) }
+                }
+            )
+            val toolsVm: ToolsAndAiViewModel = viewModel(
+                key = "tools_$uid",
+                factory = viewModelFactory {
+                    initializer { ToolsAndAiViewModel(uid, vaultCrypto) }
+                }
+            )
+
+            CentralMainShell(
+                userName = user.displayName ?: user.email?.substringBefore("@") ?: "Central",
+                userEmail = user.email ?: "",
+                centralVm = centralVm,
+                toolsVm = toolsVm,
+                vaultCrypto = vaultCrypto
+            )
+        }
+    }
+}
+
+@Composable
+private fun CentralMainShell(
+    userName: String,
+    userEmail: String,
+    centralVm: CentralViewModel,
+    toolsVm: ToolsAndAiViewModel,
+    vaultCrypto: VaultCrypto
+) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
-    val currentRoute = backStackEntry?.destination?.route ?: AppRoutes.ROUTE_HUB
+    val currentRoute = backStackEntry?.destination?.route ?: AppRoutes.ROUTE_HOME
     val reducedMotion = LocalReducedMotion.current
     val studioColors = StudioTheme.colors
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val credentialManager = remember(context) { CredentialManager.create(context) }
     val snackbarHostState = remember { SnackbarHostState() }
     val copiedMsg = stringResource(R.string.copied_toast)
 
-    val prefs by viewModel.preferences.collectAsStateWithLifecycle()
-    val calcState by viewModel.calcState.collectAsStateWithLifecycle()
-    val converterState by viewModel.converterState.collectAsStateWithLifecycle()
-    val timerState by viewModel.timerState.collectAsStateWithLifecycle()
-    val studioTab by viewModel.studioTab.collectAsStateWithLifecycle()
-    val scratchState by viewModel.scratchState.collectAsStateWithLifecycle()
-    val genState by viewModel.genState.collectAsStateWithLifecycle()
+    val prefs by centralVm.preferences.collectAsStateWithLifecycle()
+    val tasksState by centralVm.tasksState.collectAsStateWithLifecycle()
+    val projectsState by centralVm.projectsState.collectAsStateWithLifecycle()
+    val eventsState by centralVm.eventsState.collectAsStateWithLifecycle()
+    val habitsState by centralVm.habitsState.collectAsStateWithLifecycle()
+    val transactionsState by centralVm.transactionsState.collectAsStateWithLifecycle()
+    val notesState by centralVm.notesState.collectAsStateWithLifecycle()
+    val documentsState by centralVm.documentsState.collectAsStateWithLifecycle()
+    val contactsState by centralVm.contactsState.collectAsStateWithLifecycle()
+    val homeItemsState by centralVm.homeItemsState.collectAsStateWithLifecycle()
+    val lifeItemsState by centralVm.lifeItemsState.collectAsStateWithLifecycle()
+    val spacesState by centralVm.spacesState.collectAsStateWithLifecycle()
+    val activeSpace by centralVm.activeSpace.collectAsStateWithLifecycle()
+    val sharedItemsState by centralVm.sharedItemsState.collectAsStateWithLifecycle()
+    val messagesState by centralVm.messagesState.collectAsStateWithLifecycle()
+
+    val calcState by toolsVm.calcState.collectAsStateWithLifecycle()
+    val converterState by toolsVm.converterState.collectAsStateWithLifecycle()
+    val timerState by toolsVm.timerState.collectAsStateWithLifecycle()
+    val vaultState by toolsVm.vaultState.collectAsStateWithLifecycle()
+    val aiMode by toolsVm.aiMode.collectAsStateWithLifecycle()
+    val aiState by toolsVm.aiState.collectAsStateWithLifecycle()
 
     var showSettings by remember { mutableStateOf(false) }
+    var orgTabHint by remember { mutableStateOf(OrgTab.CALENDAR) }
+    var toolsTabHint by remember { mutableStateOf(ToolsTab.CALC) }
+    var centralTabHint by remember { mutableStateOf(CentralTab.NOTES) }
+
+    LaunchedEffect(centralVm) {
+        centralVm.toastEvents.collect { msg ->
+            snackbarHostState.currentSnackbarData?.dismiss()
+            snackbarHostState.showSnackbar(msg)
+        }
+    }
 
     fun navigateTop(route: String) {
         navController.navigate(route) {
@@ -148,9 +250,24 @@ private fun AllInOneApp(viewModel: AllInOneViewModel) {
         }
     }
 
+    fun navigateWithHint(route: String, subTab: String) {
+        when (route) {
+            AppRoutes.ROUTE_ORG -> {
+                orgTabHint = OrgTab.entries.firstOrNull { it.name == subTab } ?: OrgTab.CALENDAR
+            }
+            AppRoutes.ROUTE_TOOLS -> {
+                toolsTabHint = ToolsTab.entries.firstOrNull { it.name == subTab } ?: ToolsTab.CALC
+            }
+            AppRoutes.ROUTE_CENTRAL -> {
+                centralTabHint = CentralTab.entries.firstOrNull { it.name == subTab } ?: CentralTab.NOTES
+            }
+        }
+        navigateTop(route)
+    }
+
     fun copyToClipboard(text: String) {
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-        clipboard?.setPrimaryClip(ClipData.newPlainText("All in One", text))
+        clipboard?.setPrimaryClip(ClipData.newPlainText("Central", text))
         scope.launch {
             snackbarHostState.currentSnackbarData?.dismiss()
             snackbarHostState.showSnackbar(copiedMsg)
@@ -272,92 +389,159 @@ private fun AllInOneApp(viewModel: AllInOneViewModel) {
                     ) {
                         NavHost(
                             navController = navController,
-                            startDestination = AppRoutes.ROUTE_HUB,
+                            startDestination = AppRoutes.ROUTE_HOME,
                             enterTransition = { MotionTokens.screenEnterTransition(reducedMotion) },
                             exitTransition = { MotionTokens.screenExitTransition(reducedMotion) },
                             popEnterTransition = { MotionTokens.screenEnterTransition(reducedMotion) },
                             popExitTransition = { MotionTokens.screenExitTransition(reducedMotion) }
                         ) {
-                            composable(AppRoutes.ROUTE_HUB) {
-                                HubScreen(
+                            composable(AppRoutes.ROUTE_HOME) {
+                                DashboardScreen(
+                                    userName = userName,
+                                    prefs = prefs,
+                                    tasksState = tasksState,
+                                    eventsState = eventsState,
+                                    transactionsState = transactionsState,
+                                    notesState = notesState,
+                                    documentsState = documentsState,
+                                    homeItemsState = homeItemsState,
+                                    activeSpace = activeSpace,
+                                    onSearch = centralVm::searchAll,
+                                    onToggleTask = centralVm::toggleTask,
+                                    onNavigate = ::navigateWithHint,
+                                    onOpenSettings = { showSettings = true }
+                                )
+                            }
+
+                            composable(AppRoutes.ROUTE_ORG) {
+                                OrganizationScreen(
+                                    initialTab = orgTabHint,
+                                    tasksState = tasksState,
+                                    projectsState = projectsState,
+                                    eventsState = eventsState,
+                                    habitsState = habitsState,
+                                    onAddTask = centralVm::addTask,
+                                    onToggleTask = centralVm::toggleTask,
+                                    onAddTaskComment = centralVm::addTaskComment,
+                                    onShareTask = centralVm::shareTaskToSpace,
+                                    onDeleteTask = centralVm::deleteTask,
+                                    onAddProject = centralVm::addProject,
+                                    onUpdateProjectStatus = centralVm::updateProjectStatus,
+                                    onDeleteProject = centralVm::deleteProject,
+                                    onAddEvent = centralVm::addEvent,
+                                    onToggleEvent = centralVm::toggleEventComplete,
+                                    onCreateTaskFromEvent = centralVm::createTaskFromEvent,
+                                    onDeleteEvent = centralVm::deleteEvent,
+                                    onAddHabit = centralVm::addHabit,
+                                    onToggleHabit = centralVm::toggleHabitToday,
+                                    onDeleteHabit = centralVm::deleteHabit
+                                )
+                            }
+
+                            composable(AppRoutes.ROUTE_FINANCE) {
+                                FinanceScreen(
+                                    transactionsState = transactionsState,
+                                    sharedItemsState = sharedItemsState,
+                                    activeSpace = activeSpace,
+                                    onAddTransaction = centralVm::addTransaction,
+                                    onTogglePaid = centralVm::toggleBillPaid,
+                                    onAddGoalDeposit = centralVm::addGoalDeposit,
+                                    onLogSubscriptionExpense = centralVm::logSubscriptionExpense,
+                                    onDeleteTransaction = centralVm::deleteTransaction,
+                                    onAddSharedSplit = centralVm::addSharedItem,
+                                    onSettleSharedSplit = centralVm::settleSharedExpense
+                                )
+                            }
+
+                            composable(AppRoutes.ROUTE_TOOLS) {
+                                ToolsHubScreen(
+                                    initialTab = toolsTabHint,
                                     calcState = calcState,
                                     converterState = converterState,
                                     timerState = timerState,
-                                    scratchState = scratchState,
-                                    genState = genState,
-                                    showImportNotice = !prefs.importNoticeDismissed,
-                                    onDismissImportNotice = viewModel::dismissImportNotice,
-                                    onOpenSettings = { showSettings = true },
-                                    onNavigateCalc = { navigateTop(AppRoutes.ROUTE_CALC) },
-                                    onNavigateConvert = { navigateTop(AppRoutes.ROUTE_CONVERT) },
-                                    onNavigateTimer = { navigateTop(AppRoutes.ROUTE_TIMER) },
-                                    onNavigateScratch = {
-                                        viewModel.setStudioTab(StudioTab.SCRATCHPAD)
-                                        navigateTop(AppRoutes.ROUTE_STUDIO)
-                                    },
-                                    onNavigateGen = {
-                                        viewModel.setStudioTab(StudioTab.GENERATORS)
-                                        navigateTop(AppRoutes.ROUTE_STUDIO)
-                                    }
-                                )
-                            }
-
-                            composable(AppRoutes.ROUTE_CALC) {
-                                CalculatorScreen(
-                                    state = calcState,
+                                    vaultState = vaultState,
+                                    vaultCrypto = vaultCrypto,
+                                    aiMode = aiMode,
+                                    aiState = aiState,
                                     hapticsEnabled = prefs.hapticsEnabled,
-                                    onToken = viewModel::appendCalcToken,
-                                    onParen = viewModel::appendParenthesis,
-                                    onBackspace = viewModel::backspaceCalc,
-                                    onClear = viewModel::clearCalc,
-                                    onEvaluate = viewModel::evaluateCalc,
-                                    onClearTape = viewModel::clearCalcTape,
-                                    onReuseEntry = viewModel::reuseTapeEntry,
-                                    onCopyResult = ::copyToClipboard
-                                )
-                            }
-
-                            composable(AppRoutes.ROUTE_CONVERT) {
-                                ConverterScreen(
-                                    state = converterState,
-                                    onSelectCategory = viewModel::selectConverterCategory,
-                                    onInputChange = viewModel::updateConverterInput,
-                                    onSelectFrom = viewModel::setFromUnit,
-                                    onSelectTo = viewModel::setToUnit,
-                                    onSwap = viewModel::swapConverterUnits,
-                                    onChangeDecimals = viewModel::setConverterDecimals,
+                                    onToggleScientific = toolsVm::toggleScientificMode,
+                                    onCalcToken = toolsVm::appendCalcToken,
+                                    onCalcParen = toolsVm::appendParenthesis,
+                                    onCalcBackspace = toolsVm::backspaceCalc,
+                                    onCalcClear = toolsVm::clearCalc,
+                                    onCalcEval = toolsVm::evaluateCalc,
+                                    onCalcClearTape = toolsVm::clearCalcTape,
+                                    onCalcReuseTape = toolsVm::reuseTapeEntry,
+                                    onConvCategory = toolsVm::selectConverterCategory,
+                                    onConvInput = toolsVm::updateConverterInput,
+                                    onConvFrom = toolsVm::setFromUnit,
+                                    onConvTo = toolsVm::setToUnit,
+                                    onConvSwap = toolsVm::swapConverterUnits,
+                                    onConvDecimals = toolsVm::setConverterDecimals,
+                                    onTimerMode = toolsVm::setTimerMode,
+                                    onTimerPreset = toolsVm::setTimerPreset,
+                                    onTimerToggleCountdown = toolsVm::toggleCountdown,
+                                    onTimerResetCountdown = toolsVm::resetCountdown,
+                                    onTimerToggleStopwatch = toolsVm::toggleStopwatch,
+                                    onTimerLap = toolsVm::recordLap,
+                                    onTimerResetStopwatch = toolsVm::resetStopwatch,
+                                    onVaultSetupPin = toolsVm::setupMasterPin,
+                                    onVaultUnlockPin = toolsVm::unlockWithPin,
+                                    onVaultBiometricSuccess = toolsVm::unlockWithBiometricSuccess,
+                                    onVaultLock = toolsVm::lockVault,
+                                    onVaultSaveEntry = toolsVm::saveVaultEntry,
+                                    onVaultDeleteEntry = toolsVm::deleteVaultEntry,
+                                    onVaultUpdateOpts = toolsVm::updatePasswordOptions,
+                                    onVaultRegeneratePwd = toolsVm::regeneratePassword,
+                                    onVaultExport = toolsVm::exportEncryptedVaultBackup,
+                                    onVaultImport = toolsVm::importEncryptedVaultBackup,
+                                    onAiSelectMode = toolsVm::setAiMode,
+                                    onAiRunPrompt = toolsVm::runAiPrompt,
+                                    onAiGenerateTasks = toolsVm::generateTasksWithAi,
+                                    onInsertTasks = { drafted ->
+                                        drafted.forEach { centralVm.addTask(it) }
+                                    },
                                     onCopy = ::copyToClipboard
                                 )
                             }
 
-                            composable(AppRoutes.ROUTE_TIMER) {
-                                TimerScreen(
-                                    state = timerState,
-                                    onSelectMode = viewModel::setTimerMode,
-                                    onSelectPreset = viewModel::setTimerPreset,
-                                    onToggleCountdown = viewModel::toggleCountdown,
-                                    onResetCountdown = viewModel::resetCountdown,
-                                    onToggleStopwatch = viewModel::toggleStopwatch,
-                                    onRecordLap = viewModel::recordLap,
-                                    onResetStopwatch = viewModel::resetStopwatch
-                                )
-                            }
-
-                            composable(AppRoutes.ROUTE_STUDIO) {
-                                StudioScreen(
-                                    activeTab = studioTab,
-                                    scratchState = scratchState,
-                                    genState = genState,
-                                    onSelectTab = viewModel::setStudioTab,
-                                    onScratchChange = viewModel::updateScratchText,
-                                    onScratchTransform = viewModel::transformScratch,
-                                    onUpdatePasswordOptions = viewModel::updatePasswordOptions,
-                                    onRegeneratePassword = viewModel::regeneratePassword,
-                                    onRollDie = viewModel::rollDie,
-                                    onFlipCoin = viewModel::flipCoin,
-                                    onRangeMinChange = viewModel::updateRangeMin,
-                                    onRangeMaxChange = viewModel::updateRangeMax,
-                                    onDrawRange = viewModel::drawRandomInRange,
+                            composable(AppRoutes.ROUTE_CENTRAL) {
+                                CentralHubScreen(
+                                    initialTab = centralTabHint,
+                                    currentUid = centralVm.currentUid,
+                                    notesState = notesState,
+                                    spacesState = spacesState,
+                                    activeSpace = activeSpace,
+                                    sharedItemsState = sharedItemsState,
+                                    messagesState = messagesState,
+                                    documentsState = documentsState,
+                                    contactsState = contactsState,
+                                    homeItemsState = homeItemsState,
+                                    lifeItemsState = lifeItemsState,
+                                    onAddNote = centralVm::addNote,
+                                    onUpdateNote = centralVm::updateNote,
+                                    onDeleteNote = centralVm::deleteNote,
+                                    onCreateSpace = centralVm::createSpace,
+                                    onJoinSpace = centralVm::joinSpace,
+                                    onSelectSpace = centralVm::selectActiveSpace,
+                                    onAddSharedItem = centralVm::addSharedItem,
+                                    onToggleSharedItem = centralVm::toggleSharedItemCompleted,
+                                    onDeleteSharedItem = centralVm::deleteSharedItem,
+                                    onSendMessage = centralVm::sendMessage,
+                                    onReactMessage = centralVm::reactMessage,
+                                    onAddDocument = centralVm::addDocument,
+                                    onToggleDocImportant = centralVm::toggleDocumentImportant,
+                                    onDeleteDocument = centralVm::deleteDocument,
+                                    onAddContact = centralVm::addContact,
+                                    onDeleteContact = centralVm::deleteContact,
+                                    onAddHomeItem = centralVm::addHomeItem,
+                                    onToggleHomeItem = centralVm::toggleHomeItemComplete,
+                                    onAdjustPantry = centralVm::adjustPantryQuantity,
+                                    onAddToShopping = centralVm::addPantryToShoppingList,
+                                    onDeleteHomeItem = centralVm::deleteHomeItem,
+                                    onAddLifeItem = centralVm::addLifeItem,
+                                    onUpdateLifeProgress = centralVm::updateLifeItemProgress,
+                                    onDeleteLifeItem = centralVm::deleteLifeItem,
                                     onCopy = ::copyToClipboard
                                 )
                             }
@@ -371,9 +555,18 @@ private fun AllInOneApp(viewModel: AllInOneViewModel) {
     if (showSettings) {
         PreferencesSheet(
             prefs = prefs,
-            onSelectTheme = viewModel::setThemeMode,
-            onToggleHaptics = viewModel::setHapticsEnabled,
-            onSelectDefaultCategory = viewModel::setDefaultCategory,
+            userEmail = userEmail,
+            onSelectTheme = centralVm::setThemeMode,
+            onSelectAccent = centralVm::setAccentPreset,
+            onChangeScale = centralVm::setUiScale,
+            onToggleHaptics = centralVm::setHapticsEnabled,
+            onSelectDefaultCategory = centralVm::setDefaultCategory,
+            onToggleWidget = centralVm::toggleDashboardWidget,
+            onToggleFavoriteTool = centralVm::toggleFavoriteTool,
+            onSignOut = {
+                showSettings = false
+                AuthManager.signOut(credentialManager = credentialManager, scope = scope)
+            },
             onDismiss = { showSettings = false }
         )
     }
