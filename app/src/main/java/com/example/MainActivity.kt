@@ -150,7 +150,7 @@ private fun AllInOneApp(viewModel: AllInOneViewModel) {
 
     fun copyToClipboard(text: String) {
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-        clipboard?.setPrimaryClip(ClipData.newPlainText("All-in-One", text))
+        clipboard?.setPrimaryClip(ClipData.newPlainText("All in One", text))
         scope.launch {
             snackbarHostState.currentSnackbarData?.dismiss()
             snackbarHostState.showSnackbar(copiedMsg)

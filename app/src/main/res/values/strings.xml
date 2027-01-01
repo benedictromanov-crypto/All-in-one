@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">All-in-One</string>
+    <string name="app_name">All in One</string>
     <string name="tagline">Precision daily toolkit</string>
     <string name="nav_hub">Hub</string>
     <string name="nav_calc">Calc</string>
@@ -8,7 +8,7 @@
     <string name="nav_studio">Tools</string>
 
     <string name="hero_eyebrow">WORKSPACE</string>
-    <string name="hero_title">All-in-One</string>
+    <string name="hero_title">All in One</string>
     <string name="hero_subtitle">Five tactile utilities crafted in one quiet studio.</string>
 
     <string name="import_notice_title">Repository Note</string>
