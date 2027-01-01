@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f8fbff" stop-opacity=".96"/>
+      <stop offset=".34" stop-color="#8cecff" stop-opacity=".78"/>
+      <stop offset=".68" stop-color="#aaa0ff" stop-opacity=".72"/>
+      <stop offset="1" stop-color="#eef6ff" stop-opacity=".94"/>
+    </linearGradient>
+    <linearGradient id="glassBlue" x1=".1" y1="0" x2=".9" y2="1">
+      <stop offset="0" stop-color="#8df3ff" stop-opacity=".9"/>
+      <stop offset=".52" stop-color="#80dfff" stop-opacity=".78"/>
+      <stop offset="1" stop-color="#a8a4ff" stop-opacity=".8"/>
+    </linearGradient>
+    <radialGradient id="spark" cx="50%" cy="42%" r="65%">
+      <stop offset="0" stop-color="#fff5c3"/>
+      <stop offset=".55" stop-color="#ffd779"/>
+      <stop offset="1" stop-color="#ffad54"/>
+    </radialGradient>
+    <filter id="softGlow" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="13"/>
+    </filter>
+    <path id="petal"
+      d="M512 540
+         C612 480 700 425 704 355
+         C708 272 620 206 512 210
+         C404 206 316 272 320 355
+         C324 425 412 480 512 540 Z
+         M512 444 C450 405 384 366 380 326 C376 281 438 250 512 252 C586 250 648 281 644 326 C640 366 574 405 512 444 Z"/>
+  </defs>
+  <g id="mark">
+    <g transform="rotate(0 512 512)">
+      <path d="M512 540 C612 480 700 425 704 355 C708 272 620 206 512 210 C404 206 316 272 320 355 C324 425 412 480 512 540 Z M512 444 C450 405 384 366 380 326 C376 281 438 250 512 252 C586 250 648 281 644 326 C640 366 574 405 512 444 Z" fill="url(#glass)" fill-rule="evenodd" stroke="#effaff" stroke-width="9" stroke-linejoin="round" opacity=".92"/>
+      <path d="M512 224 C430 220 348 271 333 332" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".7"/>
+    </g>
+    <g transform="rotate(90 512 512)">
+      <path d="M512 540 C612 480 700 425 704 355 C708 272 620 206 512 210 C404 206 316 272 320 355 C324 425 412 480 512 540 Z M512 444 C450 405 384 366 380 326 C376 281 438 250 512 252 C586 250 648 281 644 326 C640 366 574 405 512 444 Z" fill="url(#glassBlue)" fill-rule="evenodd" stroke="#e7fbff" stroke-width="9" stroke-linejoin="round" opacity=".86"/>
+      <path d="M512 224 C430 220 348 271 333 332" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".65"/>
+    </g>
+    <g transform="rotate(180 512 512)">
+      <path d="M512 540 C612 480 700 425 704 355 C708 272 620 206 512 210 C404 206 316 272 320 355 C324 425 412 480 512 540 Z M512 444 C450 405 384 366 380 326 C376 281 438 250 512 252 C586 250 648 281 644 326 C640 366 574 405 512 444 Z" fill="url(#glass)" fill-rule="evenodd" stroke="#e8f4ff" stroke-width="9" stroke-linejoin="round" opacity=".82"/>
+      <path d="M512 224 C430 220 348 271 333 332" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".62"/>
+    </g>
+    <g transform="rotate(270 512 512)">
+      <path d="M512 540 C612 480 700 425 704 355 C708 272 620 206 512 210 C404 206 316 272 320 355 C324 425 412 480 512 540 Z M512 444 C450 405 384 366 380 326 C376 281 438 250 512 252 C586 250 648 281 644 326 C640 366 574 405 512 444 Z" fill="url(#glassBlue)" fill-rule="evenodd" stroke="#edfcff" stroke-width="9" stroke-linejoin="round" opacity=".88"/>
+      <path d="M512 224 C430 220 348 271 333 332" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".66"/>
+    </g>
+    <path d="M512 426
+             C526 478 546 498 598 512
+             C546 526 526 546 512 598
+             C498 546 478 526 426 512
+             C478 498 498 478 512 426 Z"
+          fill="#ffd47a" opacity=".58" filter="url(#softGlow)"/>
+    <path d="M512 438
+             C525 482 542 499 586 512
+             C542 525 525 542 512 586
+             C499 542 482 525 438 512
+             C482 499 499 482 512 438 Z"
+          fill="url(#spark)" stroke="#fff6d8" stroke-width="5" stroke-linejoin="round"/>
+  </g>
+</svg>
