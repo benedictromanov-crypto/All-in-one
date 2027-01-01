@@ -9,7 +9,6 @@ navigationCompose = "2.8.9"
 materialIconsExtended = "1.7.0"
 coilCompose = "2.7.0"
 datastorePreferences = "1.1.7"
-googleServices = "4.5.0"
 firebaseBom = "35.1.0"
 credentials = "1.5.0"
 googleid = "1.1.1"
@@ -49,5 +48,4 @@ kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
-google-services = { id = "com.google.gms.google-services", version.ref = "googleServices" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
