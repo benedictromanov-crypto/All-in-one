@@ -1,4 +1,5 @@
 <resources>
+    <string name="default_web_client_id"></string>
     <string name="app_name">Central</string>
     <string name="tagline">Ecossistema pessoal e compartilhado</string>
     <string name="tool_calc_title">Calculadora</string>

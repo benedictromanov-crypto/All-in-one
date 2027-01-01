@@ -54,6 +54,10 @@ object AuthManager {
             onUnauthenticated()
             return
         }
+        if (clientId.isBlank()) {
+            onUnauthenticated()
+            return
+        }
         val googleIdOption = GetGoogleIdOption.Builder()
             .setFilterByAuthorizedAccounts(true)
             .setServerClientId(clientId)
@@ -98,6 +102,10 @@ object AuthManager {
         val clientId = try {
             context.getString(R.string.default_web_client_id)
         } catch (_: Exception) {
+            onAuthError("Configuração Google Sign-In ausente (default_web_client_id).")
+            return
+        }
+        if (clientId.isBlank()) {
             onAuthError("Configuração Google Sign-In ausente (default_web_client_id).")
             return
         }
