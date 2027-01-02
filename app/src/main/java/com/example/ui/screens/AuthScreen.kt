@@ -29,6 +29,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -57,7 +58,8 @@ import com.example.ui.components.StudioEyebrow
 
 @Composable
 fun AuthScreen(
-    onAuthSuccess: () -> Unit
+    onAuthSuccess: () -> Unit,
+    onUseLocalTools: () -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -218,6 +220,10 @@ fun AuthScreen(
                             fontWeight = FontWeight.SemiBold
                         )
                     }
+                }
+
+                TextButton(onClick = onUseLocalTools, modifier = Modifier.fillMaxWidth()) {
+                    Text("Usar só as ferramentas, sem conta")
                 }
 
                 Text(

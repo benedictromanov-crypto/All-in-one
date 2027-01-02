@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.ui.components.PillTabs
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,8 +40,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.ScrollableTabRow
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -64,10 +63,14 @@ import com.example.data.SharedItem
 import com.example.data.SharedSpace
 import com.example.data.UiState
 import com.example.domain.PdfAndExportTools
+import com.example.domain.parseDecimal
 import com.example.ui.components.SpotlightBentoCard
 import com.example.ui.components.StudioEyebrow
 import com.example.ui.theme.StudioTheme
 import java.text.SimpleDateFormat
+import java.time.Instant
+import java.time.YearMonth
+import java.time.ZoneId
 import java.util.Date
 import java.util.Locale
 
@@ -112,19 +115,11 @@ fun FinanceScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            ScrollableTabRow(
-                selectedTabIndex = activeTab.ordinal,
-                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
-                edgePadding = 12.dp
-            ) {
-                FinanceTab.entries.forEach { tab ->
-                    Tab(
-                        selected = activeTab == tab,
-                        onClick = { activeTab = tab },
-                        text = { Text(tab.label, maxLines = 1) }
-                    )
-                }
-            }
+            PillTabs(
+                labels = FinanceTab.entries.map { it.label },
+                selected = activeTab.ordinal,
+                onSelect = { activeTab = FinanceTab.entries[it] }
+            )
 
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                 when (activeTab) {
@@ -404,7 +399,11 @@ private fun FinanceGoalsAndSubsTab(
         if (budgets.isNotEmpty()) {
             item { StudioEyebrow("Orçamentos Mensais") }
             items(budgets, key = { it.id }) { b ->
-                val spent = allExpenses.filter { it.category.equals(b.category, ignoreCase = true) }.sumOf { it.amount }
+                val month = YearMonth.now()
+                val spent = allExpenses.filter {
+                    it.category.equals(b.category, ignoreCase = true) &&
+                        YearMonth.from(Instant.ofEpochMilli(it.dateMillis).atZone(ZoneId.systemDefault())) == month
+                }.sumOf { it.amount }
                 val limit = b.limitAmount.takeIf { it > 0 } ?: b.amount.coerceAtLeast(1.0)
                 SpotlightBentoCard(cornerRadius = 16.dp) {
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -413,7 +412,7 @@ private fun FinanceGoalsAndSubsTab(
                             IconButton(onClick = { onDelete(b.id) }) { Icon(Icons.Rounded.Delete, contentDescription = "Remover orçamento") }
                         }
                         LinearProgressIndicator(progress = { (spent / limit).toFloat().coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
-                        Text("Gasto: R$ ${money(spent)} / Limite: R$ ${money(limit)}", style = MaterialTheme.typography.labelSmall)
+                        Text("Gasto no mês: R$ ${money(spent)} / Limite: R$ ${money(limit)}", style = MaterialTheme.typography.labelSmall)
                     }
                 }
             }
@@ -476,7 +475,7 @@ private fun FinanceGoalsAndSubsTab(
             },
             confirmButton = {
                 Button(onClick = {
-                    val v = amountStr.replace(",", ".").toDoubleOrNull() ?: 0.0
+                    val v = parseDecimal(amountStr) ?: 0.0
                     val target = depositTarget
                     if (target != null && v > 0) onAddGoalDeposit(target, v)
                     depositTarget = null
@@ -611,7 +610,7 @@ private fun CreateFinanceDialog(
         },
         confirmButton = {
             Button(onClick = {
-                val amt = amountStr.replace(",", ".").toDoubleOrNull() ?: 0.0
+                val amt = parseDecimal(amountStr) ?: 0.0
                 if (title.isNotBlank() && amt > 0.0) {
                     if (kind == "SPLIT") {
                         val ratio = splitRatioStr.toDoubleOrNull()?.coerceIn(1.0, 99.0) ?: 50.0

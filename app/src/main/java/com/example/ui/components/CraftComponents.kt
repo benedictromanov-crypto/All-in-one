@@ -134,9 +134,9 @@ fun SpotlightBentoCard(
                 repeatMode = RepeatMode.Restart
             ),
             label = "beam_phase"
-        ).value
+        )
     } else {
-        -1f
+        null
     }
 
     val clickableMod = if (onClick != null) {
@@ -210,7 +210,8 @@ fun SpotlightBentoCard(
                 )
 
                 // Animated Border Beam when featured/active (inspired by react-bits)
-                if (beamProgress >= 0f) {
+                val phase = beamProgress?.value
+                if (phase != null) {
                     val path = Path().apply {
                         addRoundRect(
                             RoundRect(
@@ -225,7 +226,7 @@ fun SpotlightBentoCard(
                     val measure = PathMeasure().apply { setPath(path, true) }
                     val total = measure.length
                     val segmentLen = total * 0.24f
-                    val start = beamProgress * total
+                    val start = phase * total
                     val end = start + segmentLen
                     val segment = Path()
                     if (end <= total) {
@@ -422,9 +423,7 @@ fun SmoothResizeCard(
     )
 }
 
-/**
- * Subtle studio eyebrow label with crisp monospace tracking.
- */
+/** Título curto de seção. */
 @Composable
 fun StudioEyebrow(
     text: String,
@@ -432,10 +431,10 @@ fun StudioEyebrow(
     modifier: Modifier = Modifier
 ) {
     Text(
-        text = text.uppercase(),
-        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+        text = text,
+        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
         color = color,
-        maxLines = 1,
+        maxLines = 2,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier
     )

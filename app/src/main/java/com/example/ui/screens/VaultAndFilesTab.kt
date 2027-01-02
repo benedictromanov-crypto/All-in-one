@@ -1,5 +1,10 @@
 package com.example.ui.screens
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.os.PersistableBundle
+import android.widget.Toast
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -98,6 +103,15 @@ fun VaultTabView(
 ) {
     val context = LocalContext.current
     var pinInput by remember { mutableStateOf("") }
+    // Senhas vão para a área de transferência marcadas como sensíveis (sem prévia na tela)
+    val copySecret: (String) -> Unit = { secret ->
+        val clip = ClipData.newPlainText("Senha", secret)
+        clip.description.extras = PersistableBundle().apply {
+            putBoolean("android.content.extra.IS_SENSITIVE", true)
+        }
+        (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(clip)
+        Toast.makeText(context, "Senha copiada", Toast.LENGTH_SHORT).show()
+    }
     var showAddDialog by remember { mutableStateOf(false) }
     var showBackupDialog by remember { mutableStateOf(false) }
     var backupResultMsg by remember { mutableStateOf<String?>(null) }
@@ -127,7 +141,7 @@ fun VaultTabView(
                         IconButton(onClick = onRegeneratePwd) {
                             Icon(Icons.Rounded.Refresh, contentDescription = "Gerar nova senha")
                         }
-                        IconButton(onClick = { onCopy(state.generatedPassword) }) {
+                        IconButton(onClick = { copySecret(state.generatedPassword) }) {
                             Icon(Icons.Rounded.ContentCopy, contentDescription = "Copiar senha")
                         }
                     }
@@ -258,7 +272,7 @@ fun VaultTabView(
                             IconButton(onClick = { reveal = !reveal }) {
                                 Icon(if (reveal) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility, contentDescription = "Mostrar senha")
                             }
-                            IconButton(onClick = { onCopy(entry.password) }) {
+                            IconButton(onClick = { copySecret(entry.password) }) {
                                 Icon(Icons.Rounded.ContentCopy, contentDescription = "Copiar senha")
                             }
                             IconButton(onClick = { onDeleteEntry(entry.id) }) {
@@ -277,7 +291,7 @@ fun VaultTabView(
         item { Spacer(Modifier.height(32.dp)) }
     }
 
-    if (showAddDialog) {
+    if (showAddDialog && state.unlocked) {
         var service by remember { mutableStateOf("") }
         var user by remember { mutableStateOf("") }
         var pwd by remember { mutableStateOf(state.generatedPassword) }
@@ -321,7 +335,7 @@ fun VaultTabView(
         )
     }
 
-    if (showBackupDialog) {
+    if (showBackupDialog && state.unlocked) {
         var passphrase by remember { mutableStateOf("") }
         var backupPayload by remember { mutableStateOf("") }
         AlertDialog(

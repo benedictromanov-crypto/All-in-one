@@ -27,7 +27,7 @@ object ExpressionEvaluator {
             .replace("−", "-")
             .replace("π", "pi")
             .replace("√(", "sqrt(")
-            .replace(",", "")
+            .replace(",", ".")
             .replace(" ", "")
             .lowercase()
         if (cleaned.isEmpty()) return EvalResult.Error
@@ -53,7 +53,7 @@ object ExpressionEvaluator {
             .stripTrailingZeros()
         val absVal = abs(normalized)
         return if (absVal >= 1e12 || (absVal > 0 && absVal < 1e-7)) {
-            "%.6E".format(normalized).replace("+", "")
+            "%.6E".format(java.util.Locale.US, normalized).replace("+", "")
         } else {
             val plain = bd.toPlainString()
             addGrouping(plain)
@@ -94,28 +94,21 @@ object ExpressionEvaluator {
         }
 
         private fun parseTerm(): Double {
-            var value = parsePower()
+            var value = parseUnary()
             while (true) {
-                value = when (peek()) {
-                    '*' -> { consume(); value * parsePower() }
-                    '/' -> {
+                val next = peek()
+                value = when {
+                    next == '*' -> { consume(); value * parseUnary() }
+                    next == '/' -> {
                         consume()
-                        val divisor = parsePower()
+                        val divisor = parseUnary()
                         if (abs(divisor) < 1e-15) throw ArithmeticException("Division by zero")
                         value / divisor
                     }
+                    // Multiplicação implícita: 2π, 2(3+1), 3sqrt(4)
+                    next != null && (next == '(' || next.isLetter()) -> value * parsePower()
                     else -> return value
                 }
-            }
-        }
-
-        private fun parsePower(): Double {
-            val base = parseUnary()
-            return if (peek() == '^') {
-                consume()
-                base.pow(parsePower())
-            } else {
-                base
             }
         }
 
@@ -123,7 +116,17 @@ object ExpressionEvaluator {
             return when (peek()) {
                 '+' -> { consume(); parseUnary() }
                 '-' -> { consume(); -parseUnary() }
-                else -> parsePostfix()
+                else -> parsePower()
+            }
+        }
+
+        private fun parsePower(): Double {
+            val base = parsePostfix()
+            return if (peek() == '^') {
+                consume()
+                base.pow(parseUnary())
+            } else {
+                base
             }
         }
 
@@ -192,6 +195,15 @@ object ExpressionEvaluator {
                 }
             }
             if (pos == start) throw IllegalArgumentException("Expected number")
+            // Notação científica vinda de um resultado anterior (1.5e12)
+            if (peek() == 'e') {
+                var look = pos + 1
+                if (input.getOrNull(look) == '-') look++
+                if (input.getOrNull(look)?.isDigit() == true) {
+                    pos = look
+                    while (peek()?.isDigit() == true) consume()
+                }
+            }
             return input.substring(start, pos).toDouble()
         }
     }

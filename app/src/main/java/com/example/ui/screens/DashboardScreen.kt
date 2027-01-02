@@ -1,5 +1,9 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import com.example.ui.motion.MotionTokens
+import com.example.domain.ptLabel
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -385,8 +389,15 @@ fun DashboardScreen(
                                 Icon(Icons.Rounded.AccountBalanceWallet, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             }
                             val balance = income - expense
+                            val shownBalance by animateFloatAsState(
+                                targetValue = balance.toFloat(),
+                                animationSpec = tween(700, easing = MotionTokens.EaseOutQuint),
+                                label = "balance_count_up"
+                            )
+                            // Contagem animada (CountUp do react-bits); no fim mostra o valor exato
+                            val display = if (shownBalance == balance.toFloat()) balance else shownBalance.toDouble()
                             Text(
-                                text = "Saldo: R$ ${String.format(Locale("pt", "BR"), "%,.2f", balance)}",
+                                text = "Saldo: R$ ${String.format(Locale("pt", "BR"), "%,.2f", display)}",
                                 style = MaterialTheme.typography.headlineMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = if (balance >= 0) StudioTheme.colors.sage else MaterialTheme.colorScheme.error
@@ -499,7 +510,7 @@ fun DashboardScreen(
                                         }
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(task.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-                                            Text("${task.priority} • ${task.category}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            Text("${ptLabel(task.priority)} • ${task.category}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                         }
                                     }
                                 }

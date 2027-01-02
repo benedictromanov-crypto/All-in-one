@@ -161,12 +161,15 @@ object UnitConverterEngine {
         val normalized = if (abs(value) < 1e-12) 0.0 else value
         val absVal = abs(normalized)
         return if (absVal >= 1e11 || (absVal > 0 && absVal < 1e-6)) {
-            "%.${decimals.coerceIn(1, 6)}E".format(normalized).replace("+", "")
+            "%.${decimals.coerceIn(1, 6)}E".format(java.util.Locale.US, normalized).replace("+", "")
         } else {
-            BigDecimal.valueOf(normalized)
-                .setScale(decimals.coerceIn(0, 6), RoundingMode.HALF_UP)
-                .stripTrailingZeros()
-                .toPlainString()
+            val exact = BigDecimal.valueOf(normalized)
+            var rounded = exact.setScale(decimals.coerceIn(0, 6), RoundingMode.HALF_UP)
+            // Um valor pequeno não pode virar "0" só por causa das casas escolhidas
+            if (rounded.signum() == 0 && exact.signum() != 0) {
+                rounded = exact.round(java.math.MathContext(3, RoundingMode.HALF_UP))
+            }
+            rounded.stripTrailingZeros().toPlainString()
         }
     }
 }

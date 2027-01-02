@@ -1,6 +1,7 @@
 package com.example.ui
 
 import android.graphics.Bitmap
+import android.os.SystemClock
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -39,6 +40,7 @@ data class CalcUiState(
     val previewResult: String = "",
     val scientificMode: Boolean = false,
     val errorCount: Int = 0,
+    val justEvaluated: Boolean = false,
     val hasError: Boolean = false,
     val tape: List<CalcTapeEntry> = emptyList()
 )
@@ -129,24 +131,29 @@ class ToolsAndAiViewModel(
         _calcState.update { it.copy(scientificMode = !it.scientificMode) }
     }
 
+    private fun previewOf(expression: String): String =
+        (ExpressionEvaluator.evaluate(expression) as? ExpressionEvaluator.EvalResult.Success)?.formatted ?: ""
+
     fun appendCalcToken(token: String) {
         _calcState.update { current ->
-            val nextExpr = current.expression + token
-            val preview = (ExpressionEvaluator.evaluate(nextExpr) as? ExpressionEvaluator.EvalResult.Success)?.formatted ?: ""
-            current.copy(expression = nextExpr, previewResult = preview, hasError = false)
+            // Depois do "=", um número ou função começa outra conta; um operador continua
+            val continues = token in setOf("+", "−", "-", "×", "÷", "^", "%")
+            val base = if (current.justEvaluated && !continues) "" else current.expression
+            val nextExpr = base + token
+            current.copy(expression = nextExpr, previewResult = previewOf(nextExpr), hasError = false, justEvaluated = false)
         }
     }
 
     fun appendParenthesis() {
         _calcState.update { current ->
-            val expr = current.expression
+            val expr = if (current.justEvaluated) "" else current.expression
             val openCount = expr.count { it == '(' }
             val closeCount = expr.count { it == ')' }
             val last = expr.lastOrNull()
             val token = if (openCount > closeCount && last != null && (last.isDigit() || last == ')' || last == '%')) ")" else "("
             val nextExpr = expr + token
             val preview = (ExpressionEvaluator.evaluate(nextExpr) as? ExpressionEvaluator.EvalResult.Success)?.formatted ?: ""
-            current.copy(expression = nextExpr, previewResult = preview, hasError = false)
+            current.copy(expression = nextExpr, previewResult = preview, hasError = false, justEvaluated = false)
         }
     }
 
@@ -155,12 +162,12 @@ class ToolsAndAiViewModel(
             if (current.expression.isEmpty()) return@update current
             val nextExpr = current.expression.dropLast(1)
             val preview = (ExpressionEvaluator.evaluate(nextExpr) as? ExpressionEvaluator.EvalResult.Success)?.formatted ?: ""
-            current.copy(expression = nextExpr, previewResult = preview, hasError = false)
+            current.copy(expression = nextExpr, previewResult = preview, hasError = false, justEvaluated = false)
         }
     }
 
     fun clearCalc() {
-        _calcState.update { it.copy(expression = "", previewResult = "", hasError = false) }
+        _calcState.update { it.copy(expression = "", previewResult = "", hasError = false, justEvaluated = false) }
     }
 
     fun evaluateCalc() {
@@ -174,6 +181,7 @@ class ToolsAndAiViewModel(
                         expression = res.formatted.replace(" ", ""),
                         previewResult = res.formatted,
                         hasError = false,
+                        justEvaluated = true,
                         tape = (listOf(entry) + it.tape).take(40)
                     )
                 }
@@ -196,6 +204,14 @@ class ToolsAndAiViewModel(
 
     fun clearCalcTape() {
         _calcState.update { it.copy(tape = emptyList()) }
+    }
+
+    private var defaultCategoryApplied = false
+
+    fun applyDefaultCategory(category: UnitCategory) {
+        if (defaultCategoryApplied) return
+        defaultCategoryApplied = true
+        selectConverterCategory(category)
     }
 
     fun selectConverterCategory(category: UnitCategory) {
@@ -257,10 +273,10 @@ class ToolsAndAiViewModel(
             _timerState.update { it.copy(remainingMillis = base, isTimerRunning = true, isTimerFinished = false) }
             countdownJob?.cancel()
             countdownJob = viewModelScope.launch {
-                var last = System.currentTimeMillis()
+                var last = SystemClock.elapsedRealtime()
                 while (true) {
                     delay(50L)
-                    val now = System.currentTimeMillis()
+                    val now = SystemClock.elapsedRealtime()
                     val dt = now - last
                     last = now
                     val rem = (_timerState.value.remainingMillis - dt).coerceAtLeast(0L)
@@ -293,10 +309,10 @@ class ToolsAndAiViewModel(
             _timerState.update { it.copy(isStopwatchRunning = true) }
             stopwatchJob?.cancel()
             stopwatchJob = viewModelScope.launch {
-                var last = System.currentTimeMillis()
+                var last = SystemClock.elapsedRealtime()
                 while (true) {
                     delay(35L)
-                    val now = System.currentTimeMillis()
+                    val now = SystemClock.elapsedRealtime()
                     val dt = now - last
                     last = now
                     _timerState.update { it.copy(elapsedStopwatchMillis = it.elapsedStopwatchMillis + dt) }
@@ -324,31 +340,40 @@ class ToolsAndAiViewModel(
             _vaultState.update { it.copy(statusMessage = "Use pelo menos 4 dígitos/caracteres.") }
             return
         }
-        vaultCrypto.setMasterPin(uid, pin)
-        val entries = vaultCrypto.getEntries(uid)
-        _vaultState.update {
-            it.copy(hasPin = true, unlocked = true, entries = entries, statusMessage = "PIN mestre configurado.")
-        }
-        scheduleAutoLock()
+        runCatching {
+            vaultCrypto.setMasterPin(uid, pin)
+            vaultCrypto.getEntries(uid)
+        }.onSuccess { entries ->
+            _vaultState.update {
+                it.copy(hasPin = true, unlocked = true, entries = entries, statusMessage = "PIN mestre configurado.")
+            }
+            scheduleAutoLock()
+        }.onFailure(::reportVaultError)
     }
 
     fun unlockWithPin(pin: String) {
-        if (vaultCrypto.verifyMasterPin(uid, pin)) {
-            _vaultState.update {
-                it.copy(unlocked = true, entries = vaultCrypto.getEntries(uid), statusMessage = null)
+        runCatching { vaultCrypto.verifyMasterPin(uid, pin) }
+            .onSuccess { valid ->
+                if (valid) openVault() else _vaultState.update { it.copy(statusMessage = "PIN incorreto.") }
             }
-            scheduleAutoLock()
-        } else {
-            _vaultState.update { it.copy(statusMessage = "PIN incorreto.") }
-        }
+            .onFailure(::reportVaultError)
     }
 
-    fun unlockWithBiometricSuccess() {
-        _vaultState.update {
-            it.copy(unlocked = true, entries = vaultCrypto.getEntries(uid), statusMessage = null)
-        }
-        scheduleAutoLock()
+    private fun openVault() {
+        runCatching { vaultCrypto.getEntries(uid) }
+            .onSuccess { entries ->
+                _vaultState.update { it.copy(unlocked = true, entries = entries, statusMessage = null) }
+                scheduleAutoLock()
+            }
+            .onFailure(::reportVaultError)
     }
+
+    private fun reportVaultError(error: Throwable) {
+        Log.e("ToolsAndAiVM", "Vault operation failed", error)
+        _vaultState.update { it.copy(statusMessage = error.localizedMessage ?: "Falha no cofre.") }
+    }
+
+    fun unlockWithBiometricSuccess() = openVault()
 
     fun lockVault() {
         autoLockJob?.cancel()
@@ -356,17 +381,27 @@ class ToolsAndAiViewModel(
     }
 
     fun saveVaultEntry(entry: VaultEntry) {
+        // Nunca grava com o cofre bloqueado: a lista em memória estaria vazia e apagaria tudo
+        if (!_vaultState.value.unlocked) {
+            _vaultState.update { it.copy(statusMessage = "O cofre bloqueou. Desbloqueie e salve de novo.") }
+            return
+        }
         val current = _vaultState.value.entries.filterNot { it.id == entry.id }
         val updated = listOf(entry.copy(updatedAtMillis = System.currentTimeMillis())) + current
-        vaultCrypto.saveEntries(uid, updated)
-        _vaultState.update { it.copy(entries = updated, statusMessage = "Credencial criptografada salva.") }
-        scheduleAutoLock()
+        runCatching { vaultCrypto.saveEntries(uid, updated) }
+            .onSuccess {
+                _vaultState.update { it.copy(entries = updated, statusMessage = "Credencial criptografada salva.") }
+                scheduleAutoLock()
+            }
+            .onFailure(::reportVaultError)
     }
 
     fun deleteVaultEntry(entryId: String) {
+        if (!_vaultState.value.unlocked) return
         val updated = _vaultState.value.entries.filterNot { it.id == entryId }
-        vaultCrypto.saveEntries(uid, updated)
-        _vaultState.update { it.copy(entries = updated, statusMessage = "Credencial removida.") }
+        runCatching { vaultCrypto.saveEntries(uid, updated) }
+            .onSuccess { _vaultState.update { it.copy(entries = updated, statusMessage = "Credencial removida.") } }
+            .onFailure(::reportVaultError)
     }
 
     fun updatePasswordOptions(options: PasswordOptions) {

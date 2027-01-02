@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -97,24 +98,14 @@ fun TimerScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Header + segmented pill switch
-        Column(modifier = Modifier.fillMaxWidth()) {
-            StudioEyebrow(text = "CHRONO")
-            Text(
-                text = stringResource(R.string.tool_timer_title),
-                style = MaterialTheme.typography.headlineLarge,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            SegmentedModeToggle(
-                options = listOf(
-                    TimerMode.COUNTDOWN to stringResource(R.string.timer_mode_countdown),
-                    TimerMode.STOPWATCH to stringResource(R.string.timer_mode_stopwatch)
-                ),
-                selected = state.mode,
-                onSelect = onSelectMode
-            )
-        }
+        SegmentedModeToggle(
+            options = listOf(
+                TimerMode.COUNTDOWN to stringResource(R.string.timer_mode_countdown),
+                TimerMode.STOPWATCH to stringResource(R.string.timer_mode_stopwatch)
+            ),
+            selected = state.mode,
+            onSelect = onSelectMode
+        )
 
         AnimatedContent(
             targetState = state.mode,
@@ -157,9 +148,9 @@ private fun CountdownContent(
     )
 
     Column(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         // Presets row
         Row(
@@ -194,7 +185,7 @@ private fun CountdownContent(
 
         // Precision Brass/Cobalt Dial Ring
         Box(
-            modifier = Modifier.size(260.dp),
+            modifier = Modifier.size(232.dp),
             contentAlignment = Alignment.Center
         ) {
             val trackColor = studioColors.glassBorder
@@ -267,8 +258,8 @@ private fun CountdownContent(
                     StudioEyebrow(
                         text = when {
                             state.isTimerFinished -> stringResource(R.string.timer_done)
-                            state.isTimerRunning -> "RUNNING"
-                            else -> "READY"
+                            state.isTimerRunning -> "Rodando"
+                            else -> "Pronto"
                         },
                         color = if (state.isTimerFinished) studioColors.sage else MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -372,7 +363,7 @@ private fun StopwatchContent(
                         active = state.isStopwatchRunning,
                         modifier = Modifier.size(10.dp)
                     )
-                    StudioEyebrow(text = if (state.isStopwatchRunning) "TIMING" else "STANDBY")
+                    StudioEyebrow(text = if (state.isStopwatchRunning) "Contando" else "Parado")
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(

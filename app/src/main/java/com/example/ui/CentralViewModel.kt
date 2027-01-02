@@ -20,6 +20,7 @@ import com.example.data.TaskRecord
 import com.example.data.UiState
 import com.example.data.UserPreferences
 import com.example.domain.UnitCategory
+import com.example.domain.habitStreak
 import com.example.ui.theme.AccentPreset
 import com.example.ui.theme.ThemeMode
 import com.google.firebase.firestore.FirebaseFirestoreException
@@ -214,14 +215,8 @@ class CentralViewModel(
     fun toggleHabitToday(habit: HabitRecord) = launchMutation {
         val today = LocalDate.now().toString()
         val dates = habit.completedDates.toMutableList()
-        val newStreak: Long
-        if (dates.contains(today)) {
-            dates.remove(today)
-            newStreak = (habit.streak - 1L).coerceAtLeast(0L)
-        } else {
-            dates.add(today)
-            newStreak = habit.streak + 1L
-        }
+        if (!dates.remove(today)) dates.add(today)
+        val newStreak = habitStreak(dates, habit.frequency, LocalDate.now())
         val best = maxOf(habit.bestStreak, newStreak)
         repo.updateHabit(
             habit.id,
@@ -416,7 +411,7 @@ class CentralViewModel(
 
         val toolCatalog = listOf(
             Triple("Calculadoras", "Matemática, financeira, tempo, medidas, energia", "tools" to "CALC"),
-            Triple("Conversor de Medidas", "10 categorias de unidades", "tools" to "CONVERTER"),
+            Triple("Conversor de Medidas", "11 categorias de unidades", "tools" to "CONVERTER"),
             Triple("Cronômetro & Temporizador", "Foco, voltas, relógio mundial", "tools" to "TIMER"),
             Triple("Cofre de Senhas", "AES-256 Keystore + Gerador", "tools" to "VAULT"),
             Triple("Utilitários & QR Code", "Texto, Base64, JSON, QR, Régua, Cores", "tools" to "UTILITIES"),

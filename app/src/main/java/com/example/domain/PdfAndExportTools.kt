@@ -69,7 +69,7 @@ object PdfAndExportTools {
         y += 28f
 
         val wrappedLines = lines.flatMap { raw ->
-            if (raw.length <= 78) listOf(raw) else raw.chunked(78)
+            wrapText(raw, 78)
         }
         for (line in wrappedLines) {
             if (y > pageHeight - 48f) {
@@ -108,9 +108,11 @@ object PdfAndExportTools {
                     val safeIdx = pageIndex.coerceIn(0, count - 1)
                     val page = pdf.openPage(safeIdx)
                     page.use { p ->
+                        // Mesma escala nos dois eixos para não distorcer a página
+                        val scale = minOf(2f, 1400f / p.width, 1900f / p.height)
                         val bmp = Bitmap.createBitmap(
-                            (p.width * 2).coerceIn(300, 1400),
-                            (p.height * 2).coerceIn(400, 1900),
+                            (p.width * scale).toInt().coerceAtLeast(1),
+                            (p.height * scale).toInt().coerceAtLeast(1),
                             Bitmap.Config.ARGB_8888
                         )
                         bmp.eraseColor(android.graphics.Color.WHITE)
@@ -127,7 +129,15 @@ object PdfAndExportTools {
     fun readTextFromUri(context: Context, uri: Uri): String? {
         return try {
             context.contentResolver.openInputStream(uri)?.use { stream ->
-                stream.bufferedReader().readText().take(24_000)
+                val buffer = CharArray(24_000)
+                val reader = stream.bufferedReader()
+                var total = 0
+                while (total < buffer.size) {
+                    val read = reader.read(buffer, total, buffer.size - total)
+                    if (read < 0) break
+                    total += read
+                }
+                String(buffer, 0, total)
             }
         } catch (_: Exception) {
             null

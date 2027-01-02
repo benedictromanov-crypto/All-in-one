@@ -1,5 +1,13 @@
 package com.example.ui.screens
 
+import android.app.DatePickerDialog
+import android.app.TimePickerDialog
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.platform.LocalContext
+import java.time.LocalDateTime
+import com.example.domain.ptLabel
+import com.example.domain.habitStreak
+import com.example.ui.components.PillTabs
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -41,10 +49,8 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -132,19 +138,11 @@ fun OrganizationScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            ScrollableTabRow(
-                selectedTabIndex = activeTab.ordinal,
-                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
-                edgePadding = 12.dp
-            ) {
-                OrgTab.entries.forEach { tab ->
-                    Tab(
-                        selected = activeTab == tab,
-                        onClick = { activeTab = tab },
-                        text = { Text(tab.label, maxLines = 1) }
-                    )
-                }
-            }
+            PillTabs(
+                labels = OrgTab.entries.map { it.label },
+                selected = activeTab.ordinal,
+                onSelect = { activeTab = OrgTab.entries[it] }
+            )
 
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                 when (activeTab) {
@@ -376,7 +374,7 @@ private fun CalendarAndAgendaView(
                                 Column {
                                     Text(ev.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                                     Text(
-                                        "${timeFmt.format(Date(ev.startMillis))} • ${ev.category} • ${ev.recurrence}",
+                                        "${timeFmt.format(Date(ev.startMillis))} • ${ev.category} • ${ptLabel(ev.recurrence)}",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -454,7 +452,7 @@ private fun TasksView(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(task.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                             Text(
-                                "${task.priority} • ${task.category} • Recorrência: ${task.recurrence}",
+                                "${ptLabel(task.priority)} • ${task.category} • ${ptLabel(task.recurrence)}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -562,7 +560,7 @@ private fun ProjectsKanbanView(
                         progress = { (proj.progressPercent / 100.0).toFloat().coerceIn(0f, 1f) },
                         modifier = Modifier.fillMaxWidth()
                     )
-                    Text("Progresso: ${proj.progressPercent.toInt()}% • Etapa: ${proj.status}", style = MaterialTheme.typography.labelSmall)
+                    Text("Progresso: ${proj.progressPercent.toInt()}% • Etapa: ${ptLabel(proj.status)}", style = MaterialTheme.typography.labelSmall)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         columns.forEach { (statusKey, statusLabel) ->
                             val targetPct = when (statusKey) {
@@ -635,14 +633,14 @@ private fun HabitsAndPlanningView(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(habit.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                         Text(
-                            "${habit.frequency} • ${habit.reminderTime} • Recorde: ${habit.bestStreak}d",
+                            "${ptLabel(habit.frequency)} • ${habit.reminderTime} • Recorde: ${habit.bestStreak}d",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Rounded.LocalFireDepartment, contentDescription = null, tint = StudioTheme.colors.brass, modifier = Modifier.size(18.dp))
-                        Text("${habit.streak}d", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                        Text("${habitStreak(habit.completedDates, habit.frequency, LocalDate.now())}d", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                     }
                     IconButton(onClick = { onDeleteHabit(habit.id) }) {
                         Icon(Icons.Rounded.Delete, contentDescription = "Remover hábito")
@@ -680,12 +678,12 @@ private fun CreateTaskDialog(
                 OutlinedTextField(value = subtasksRaw, onValueChange = { subtasksRaw = it }, label = { Text("Subtarefas (separe por vírgula)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("LOW", "MEDIUM", "HIGH", "URGENT").forEach { p ->
-                        FilterChip(selected = priority == p, onClick = { priority = p }, label = { Text(p) })
+                        FilterChip(selected = priority == p, onClick = { priority = p }, label = { Text(ptLabel(p)) })
                     }
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("NONE", "DAILY", "WEEKLY", "MONTHLY").forEach { r ->
-                        FilterChip(selected = recurrence == r, onClick = { recurrence = r }, label = { Text(r) })
+                        FilterChip(selected = recurrence == r, onClick = { recurrence = r }, label = { Text(ptLabel(r)) })
                     }
                 }
                 if (projects.isNotEmpty()) {
@@ -732,7 +730,10 @@ private fun CreateEventDialog(
     var location by remember { mutableStateOf("") }
     var category by remember { mutableStateOf("Compromisso") }
     var desc by remember { mutableStateOf("") }
-    var daysOffset by remember { mutableIntStateOf(0) }
+    val context = LocalContext.current
+    var startAt by remember {
+        mutableStateOf(LocalDateTime.now().plusHours(1).withMinute(0).withSecond(0).withNano(0))
+    }
     var recurrence by remember { mutableStateOf("NONE") }
 
     AlertDialog(
@@ -744,14 +745,27 @@ private fun CreateEventDialog(
                 OutlinedTextField(value = location, onValueChange = { location = it }, label = { Text("Local") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value = category, onValueChange = { category = it }, label = { Text("Categoria") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value = desc, onValueChange = { desc = it }, label = { Text("Observações") }, modifier = Modifier.fillMaxWidth())
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(0 to "Hoje", 1 to "Amanhã", 7 to "+7 dias").forEach { (d, lbl) ->
-                        FilterChip(selected = daysOffset == d, onClick = { daysOffset = d }, label = { Text(lbl) })
-                    }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = {
+                        DatePickerDialog(
+                            context,
+                            { _, year, month, day ->
+                                startAt = startAt.with(LocalDate.of(year, month + 1, day))
+                            },
+                            startAt.year, startAt.monthValue - 1, startAt.dayOfMonth
+                        ).show()
+                    }) { Text(startAt.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))) }
+                    OutlinedButton(onClick = {
+                        TimePickerDialog(
+                            context,
+                            { _, hour, minute -> startAt = startAt.withHour(hour).withMinute(minute) },
+                            startAt.hour, startAt.minute, true
+                        ).show()
+                    }) { Text(startAt.format(DateTimeFormatter.ofPattern("HH:mm"))) }
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("NONE", "WEEKLY", "MONTHLY", "YEARLY").forEach { r ->
-                        FilterChip(selected = recurrence == r, onClick = { recurrence = r }, label = { Text(r) })
+                        FilterChip(selected = recurrence == r, onClick = { recurrence = r }, label = { Text(ptLabel(r)) })
                     }
                 }
             }
@@ -759,7 +773,7 @@ private fun CreateEventDialog(
         confirmButton = {
             Button(onClick = {
                 if (title.isNotBlank()) {
-                    val start = System.currentTimeMillis() + daysOffset * 86_400_000L + 3_600_000L
+                    val start = startAt.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
                     onSave(
                         EventRecord(
                             title = title,
@@ -828,7 +842,7 @@ private fun CreateHabitDialog(
                 OutlinedTextField(value = time, onValueChange = { time = it }, label = { Text("Horário (HH:MM)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("DAILY", "WEEKDAYS", "WEEKLY").forEach { f ->
-                        FilterChip(selected = frequency == f, onClick = { frequency = f }, label = { Text(f) })
+                        FilterChip(selected = frequency == f, onClick = { frequency = f }, label = { Text(ptLabel(f)) })
                     }
                 }
             }

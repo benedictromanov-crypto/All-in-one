@@ -1,5 +1,10 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
@@ -93,6 +98,7 @@ fun CalculatorScreen(
     onClearTape: () -> Unit,
     onReuseEntry: (CalcTapeEntry) -> Unit,
     onCopyResult: (String) -> Unit,
+    onToggleScientific: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val studioColors = StudioTheme.colors
@@ -137,6 +143,9 @@ fun CalculatorScreen(
         )
     )
 
+    // As teclas encolhem em telas baixas para o visor continuar visível
+    val keyHeight = (LocalConfiguration.current.screenHeightDp * 0.07f).coerceIn(44f, 64f).dp
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -150,14 +159,11 @@ fun CalculatorScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column {
-                StudioEyebrow(text = "PRECISION")
-                Text(
-                    text = stringResource(R.string.tool_calc_title),
-                    style = MaterialTheme.typography.headlineLarge,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-            }
+            FilterChip(
+                selected = state.scientificMode,
+                onClick = onToggleScientific,
+                label = { Text("Científica") }
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 IconButton(
                     onClick = { showTape = !showTape },
@@ -179,6 +185,17 @@ fun CalculatorScreen(
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp)
                     )
+                }
+            }
+        }
+
+        AnimatedVisibility(visible = state.scientificMode) {
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                listOf("sin(", "cos(", "tan(", "sqrt(", "log(", "ln(", "^", "π").forEach { fn ->
+                    OutlinedButton(onClick = { tapWithHaptic { onToken(fn) } }) { Text(fn) }
                 }
             }
         }
@@ -270,7 +287,7 @@ fun CalculatorScreen(
                         color = if (state.hasError) MaterialTheme.colorScheme.error.copy(alpha = 0.6f) else studioColors.glassBorder,
                         shape = RoundedCornerShape(24.dp)
                     )
-                    .padding(22.dp)
+                    .padding(16.dp)
             ) {
                 Column(
                     modifier = Modifier.fillMaxSize(),
@@ -330,7 +347,7 @@ fun CalculatorScreen(
                             key = key,
                             modifier = Modifier
                                 .weight(1f)
-                                .height(64.dp)
+                                .height(keyHeight)
                         )
                     }
                 }

@@ -12,10 +12,10 @@ data class PasswordOptions(
 )
 
 enum class PasswordStrength(val label: String, val score: Float) {
-    FAIR("Fair", 0.35f),
-    GOOD("Good", 0.6f),
-    STRONG("Strong", 0.82f),
-    FORTRESS("Fortress", 1f)
+    FAIR("Fraca", 0.35f),
+    GOOD("Boa", 0.6f),
+    STRONG("Forte", 0.82f),
+    FORTRESS("Excelente", 1f)
 }
 
 object SecureGenerators {

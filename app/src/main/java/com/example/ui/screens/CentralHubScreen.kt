@@ -1,11 +1,10 @@
 package com.example.ui.screens
 
+import com.example.ui.components.PillTabs
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ScrollableTabRow
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -78,19 +77,11 @@ fun CentralHubScreen(
     var activeTab by remember(initialTab) { mutableStateOf(initialTab) }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        ScrollableTabRow(
-            selectedTabIndex = activeTab.ordinal,
-            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
-            edgePadding = 12.dp
-        ) {
-            CentralTab.entries.forEach { tab ->
-                Tab(
-                    selected = activeTab == tab,
-                    onClick = { activeTab = tab },
-                    text = { Text(tab.label, maxLines = 1) }
-                )
-            }
-        }
+        PillTabs(
+            labels = CentralTab.entries.map { it.label },
+            selected = activeTab.ordinal,
+            onSelect = { activeTab = CentralTab.entries[it] }
+        )
 
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             when (activeTab) {

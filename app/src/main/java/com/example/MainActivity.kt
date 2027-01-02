@@ -1,5 +1,10 @@
 package com.example
 
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.google.firebase.FirebaseApp
+import com.example.ui.screens.TimerFinishedBuzz
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -142,6 +147,19 @@ class MainActivity : FragmentActivity() {
 
 @Composable
 private fun AppNavigation(prefsRepo: PreferencesRepository) {
+    val appContext = LocalContext.current.applicationContext
+    // Sem configuração do Firebase, qualquer chamada a Firebase.auth derruba o app
+    val firebaseReady = remember { FirebaseApp.getApps(appContext).isNotEmpty() }
+    var useLocalTools by rememberSaveable { mutableStateOf(false) }
+    if (!firebaseReady) {
+        LocalToolsShell(prefsRepo, onBack = null)
+        return
+    }
+    if (useLocalTools) {
+        LocalToolsShell(prefsRepo, onBack = { useLocalTools = false })
+        return
+    }
+
     var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
 
     DisposableEffect(Unit) {
@@ -154,7 +172,10 @@ private fun AppNavigation(prefsRepo: PreferencesRepository) {
 
     val user = currentUser
     if (user == null) {
-        AuthScreen(onAuthSuccess = { currentUser = Firebase.auth.currentUser })
+        AuthScreen(
+            onAuthSuccess = { currentUser = Firebase.auth.currentUser },
+            onUseLocalTools = { useLocalTools = true }
+        )
     } else {
         val uid = user.uid
         val context = LocalContext.current.applicationContext
@@ -221,16 +242,12 @@ private fun CentralMainShell(
     val sharedItemsState by centralVm.sharedItemsState.collectAsStateWithLifecycle()
     val messagesState by centralVm.messagesState.collectAsStateWithLifecycle()
 
-    val calcState by toolsVm.calcState.collectAsStateWithLifecycle()
-    val converterState by toolsVm.converterState.collectAsStateWithLifecycle()
-    val timerState by toolsVm.timerState.collectAsStateWithLifecycle()
-    val vaultState by toolsVm.vaultState.collectAsStateWithLifecycle()
-    val aiMode by toolsVm.aiMode.collectAsStateWithLifecycle()
-    val aiState by toolsVm.aiState.collectAsStateWithLifecycle()
+    TimerFinishedBuzz(toolsVm, prefs.hapticsEnabled)
 
     var showSettings by remember { mutableStateOf(false) }
     var orgTabHint by remember { mutableStateOf(OrgTab.CALENDAR) }
-    var toolsTabHint by remember { mutableStateOf(ToolsTab.CALC) }
+    var toolsTabHint by rememberSaveable { mutableStateOf<ToolsTab?>(null) }
+    var toolsRequest by rememberSaveable { mutableIntStateOf(0) }
     var centralTabHint by remember { mutableStateOf(CentralTab.NOTES) }
 
     LaunchedEffect(centralVm) {
@@ -256,7 +273,8 @@ private fun CentralMainShell(
                 orgTabHint = OrgTab.entries.firstOrNull { it.name == subTab } ?: OrgTab.CALENDAR
             }
             AppRoutes.ROUTE_TOOLS -> {
-                toolsTabHint = ToolsTab.entries.firstOrNull { it.name == subTab } ?: ToolsTab.CALC
+                toolsTabHint = ToolsTab.entries.firstOrNull { it.name == subTab }
+                toolsRequest++
             }
             AppRoutes.ROUTE_CENTRAL -> {
                 centralTabHint = CentralTab.entries.firstOrNull { it.name == subTab } ?: CentralTab.NOTES
@@ -301,7 +319,13 @@ private fun CentralMainShell(
                                 val selected = currentRoute == dest.route
                                 NavigationBarItem(
                                     selected = selected,
-                                    onClick = { navigateTop(dest.route) },
+                                    onClick = {
+                                        if (dest.route == AppRoutes.ROUTE_TOOLS) {
+                                            toolsTabHint = null
+                                            toolsRequest++
+                                        }
+                                        navigateTop(dest.route)
+                                    },
                                     icon = {
                                         Icon(
                                             imageVector = if (selected) dest.iconSelected else dest.iconUnselected,
@@ -354,7 +378,13 @@ private fun CentralMainShell(
                                 val selected = currentRoute == dest.route
                                 NavigationRailItem(
                                     selected = selected,
-                                    onClick = { navigateTop(dest.route) },
+                                    onClick = {
+                                        if (dest.route == AppRoutes.ROUTE_TOOLS) {
+                                            toolsTabHint = null
+                                            toolsRequest++
+                                        }
+                                        navigateTop(dest.route)
+                                    },
                                     icon = {
                                         Icon(
                                             imageVector = if (selected) dest.iconSelected else dest.iconUnselected,
@@ -454,55 +484,19 @@ private fun CentralMainShell(
                             }
 
                             composable(AppRoutes.ROUTE_TOOLS) {
-                                ToolsHubScreen(
-                                    initialTab = toolsTabHint,
-                                    calcState = calcState,
-                                    converterState = converterState,
-                                    timerState = timerState,
-                                    vaultState = vaultState,
-                                    vaultCrypto = vaultCrypto,
-                                    aiMode = aiMode,
-                                    aiState = aiState,
-                                    hapticsEnabled = prefs.hapticsEnabled,
-                                    onToggleScientific = toolsVm::toggleScientificMode,
-                                    onCalcToken = toolsVm::appendCalcToken,
-                                    onCalcParen = toolsVm::appendParenthesis,
-                                    onCalcBackspace = toolsVm::backspaceCalc,
-                                    onCalcClear = toolsVm::clearCalc,
-                                    onCalcEval = toolsVm::evaluateCalc,
-                                    onCalcClearTape = toolsVm::clearCalcTape,
-                                    onCalcReuseTape = toolsVm::reuseTapeEntry,
-                                    onConvCategory = toolsVm::selectConverterCategory,
-                                    onConvInput = toolsVm::updateConverterInput,
-                                    onConvFrom = toolsVm::setFromUnit,
-                                    onConvTo = toolsVm::setToUnit,
-                                    onConvSwap = toolsVm::swapConverterUnits,
-                                    onConvDecimals = toolsVm::setConverterDecimals,
-                                    onTimerMode = toolsVm::setTimerMode,
-                                    onTimerPreset = toolsVm::setTimerPreset,
-                                    onTimerToggleCountdown = toolsVm::toggleCountdown,
-                                    onTimerResetCountdown = toolsVm::resetCountdown,
-                                    onTimerToggleStopwatch = toolsVm::toggleStopwatch,
-                                    onTimerLap = toolsVm::recordLap,
-                                    onTimerResetStopwatch = toolsVm::resetStopwatch,
-                                    onVaultSetupPin = toolsVm::setupMasterPin,
-                                    onVaultUnlockPin = toolsVm::unlockWithPin,
-                                    onVaultBiometricSuccess = toolsVm::unlockWithBiometricSuccess,
-                                    onVaultLock = toolsVm::lockVault,
-                                    onVaultSaveEntry = toolsVm::saveVaultEntry,
-                                    onVaultDeleteEntry = toolsVm::deleteVaultEntry,
-                                    onVaultUpdateOpts = toolsVm::updatePasswordOptions,
-                                    onVaultRegeneratePwd = toolsVm::regeneratePassword,
-                                    onVaultExport = toolsVm::exportEncryptedVaultBackup,
-                                    onVaultImport = toolsVm::importEncryptedVaultBackup,
-                                    onAiSelectMode = toolsVm::setAiMode,
-                                    onAiRunPrompt = toolsVm::runAiPrompt,
-                                    onAiGenerateTasks = toolsVm::generateTasksWithAi,
-                                    onInsertTasks = { drafted ->
-                                        drafted.forEach { centralVm.addTask(it) }
-                                    },
-                                    onCopy = ::copyToClipboard
-                                )
+                                // Um novo pedido recria o hub; voltar de outra aba mantém a ferramenta aberta
+                                key(toolsRequest) {
+                                    ToolsHubScreen(
+                                        toolsVm = toolsVm,
+                                        vaultCrypto = vaultCrypto,
+                                        initialTab = toolsTabHint,
+                                        hapticsEnabled = prefs.hapticsEnabled,
+                                        defaultCategory = prefs.defaultCategory,
+                                        aiAvailable = true,
+                                        onInsertTasks = { drafted -> drafted.forEach { centralVm.addTask(it) } },
+                                        onCopy = ::copyToClipboard
+                                    )
+                                }
                             }
 
                             composable(AppRoutes.ROUTE_CENTRAL) {
@@ -569,5 +563,53 @@ private fun CentralMainShell(
             },
             onDismiss = { showSettings = false }
         )
+    }
+}
+
+/** Ferramentas que funcionam no aparelho, sem conta nem nuvem. */
+@Composable
+private fun LocalToolsShell(prefsRepo: PreferencesRepository, onBack: (() -> Unit)?) {
+    val context = LocalContext.current
+    val vaultCrypto = remember { VaultCrypto(context.applicationContext) }
+    val toolsVm: ToolsAndAiViewModel = viewModel(
+        key = "tools_local",
+        factory = viewModelFactory { initializer { ToolsAndAiViewModel("local", vaultCrypto) } }
+    )
+    val prefs by prefsRepo.preferencesFlow.collectAsStateWithLifecycle(initialValue = com.example.data.UserPreferences())
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val copiedMsg = stringResource(R.string.copied_toast)
+
+    TimerFinishedBuzz(toolsVm, prefs.hapticsEnabled)
+    StudioDotBackground {
+        Scaffold(
+            containerColor = Color.Transparent,
+            contentWindowInsets = WindowInsets.safeDrawing,
+            snackbarHost = { SnackbarHost(snackbar) }
+        ) { padding ->
+            Box(
+                modifier = Modifier.fillMaxSize().padding(padding),
+                contentAlignment = Alignment.TopCenter
+            ) {
+                ToolsHubScreen(
+                    toolsVm = toolsVm,
+                    vaultCrypto = vaultCrypto,
+                    initialTab = null,
+                    hapticsEnabled = prefs.hapticsEnabled,
+                    defaultCategory = prefs.defaultCategory,
+                    aiAvailable = false,
+                    onInsertTasks = {},
+                    onCopy = { text ->
+                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                        clipboard?.setPrimaryClip(ClipData.newPlainText("Central", text))
+                        scope.launch { snackbar.showSnackbar(copiedMsg) }
+                    },
+                    notice = "Modo local: sem conta e sem sincronização."
+                )
+                if (onBack != null) {
+                    TextButton(onClick = onBack, modifier = Modifier.align(Alignment.TopEnd)) { Text("Entrar") }
+                }
+            }
+        }
     }
 }

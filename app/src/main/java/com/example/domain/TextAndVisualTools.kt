@@ -74,6 +74,9 @@ object TextAndVisualTools {
  */
 object QrCodeGenerator {
 
+    /** Maior texto (em bytes UTF-8) que cabe na versão 6, nível L. */
+    const val MAX_BYTES = 134
+
     fun encode(text: String): Array<BooleanArray> {
         val bytes = text.toByteArray(Charsets.UTF_8)
         val version = when {
@@ -100,6 +103,7 @@ object QrCodeGenerator {
 
         // Byte mode 0100 + 8-bit length
         pushBits(0b0100, 4)
+        require(bytes.size <= MAX_BYTES) { "Texto longo demais para o QR Code" }
         val safeBytes = bytes.take(dataCodewords - 2)
         pushBits(safeBytes.size, 8)
         for (b in safeBytes) pushBits(b.toInt() and 0xFF, 8)
@@ -120,8 +124,15 @@ object QrCodeGenerator {
             v
         }
 
-        val ecBytes = reedSolomon(dataBytes, ecCount)
-        val allBytes = dataBytes + ecBytes
+        // A versão 6-L usa 2 blocos, com os bytes intercalados; as versões 1–5 usam 1
+        val blockCount = if (version == 6) 2 else 1
+        val perBlock = dataCodewords / blockCount
+        val dataBlocks = List(blockCount) { dataBytes.copyOfRange(it * perBlock, (it + 1) * perBlock) }
+        val ecBlocks = dataBlocks.map { reedSolomon(it, ecCount / blockCount) }
+        val allBytes = IntArray(totalCodewords)
+        var out = 0
+        for (i in 0 until perBlock) for (block in dataBlocks) allBytes[out++] = block[i]
+        for (i in 0 until ecCount / blockCount) for (block in ecBlocks) allBytes[out++] = block[i]
 
         val matrix = Array(size) { BooleanArray(size) }
         val reserved = Array(size) { BooleanArray(size) }

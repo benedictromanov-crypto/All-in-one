@@ -100,27 +100,30 @@ class VaultCrypto(private val context: Context) {
         return cipher.doFinal(cipherText)
     }
 
+    // Falha de leitura NÃO pode virar cofre vazio, senão a próxima gravação apaga as senhas
     private fun loadBlob(uid: String): VaultStoreBlob {
         val file = vaultFile(uid)
         if (!file.exists()) return VaultStoreBlob()
         return try {
-            val raw = decryptWithKeystore(file.readBytes())
-            if (raw.isEmpty()) VaultStoreBlob()
-            else json.decodeFromString<VaultStoreBlob>(raw.decodeToString())
-        } catch (_: Exception) {
-            VaultStoreBlob()
+            json.decodeFromString<VaultStoreBlob>(decryptWithKeystore(file.readBytes()).decodeToString())
+        } catch (e: Exception) {
+            throw IllegalStateException("Não foi possível ler o cofre. O arquivo foi preservado.", e)
         }
     }
 
     private fun saveBlob(uid: String, blob: VaultStoreBlob) {
         val raw = json.encodeToString(blob).encodeToByteArray()
-        val encrypted = encryptWithKeystore(raw)
-        vaultFile(uid).writeBytes(encrypted)
+        val target = vaultFile(uid)
+        val temp = File(target.parentFile, target.name + ".tmp")
+        temp.writeBytes(encryptWithKeystore(raw))
+        check(temp.renameTo(target)) { "Não foi possível salvar o cofre." }
     }
 
-    fun hasMasterPin(uid: String): Boolean {
+    fun hasMasterPin(uid: String): Boolean = try {
         val blob = loadBlob(uid)
-        return !blob.pinHash.isNullOrBlank() && !blob.pinSalt.isNullOrBlank()
+        !blob.pinHash.isNullOrBlank() && !blob.pinSalt.isNullOrBlank()
+    } catch (_: IllegalStateException) {
+        true // existe um cofre; não oferecer "criar PIN" por cima dele
     }
 
     fun setMasterPin(uid: String, pin: String) {

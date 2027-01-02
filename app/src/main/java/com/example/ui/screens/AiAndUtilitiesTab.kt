@@ -71,9 +71,12 @@ import com.example.ui.components.StudioEyebrow
 import com.example.ui.theme.StudioTheme
 import kotlin.math.roundToInt
 
+enum class UtilitySection { QR, TEXT, COLOR, DRAW }
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun UtilitiesTabView(
+    section: UtilitySection,
     onCopy: (String) -> Unit
 ) {
     var textInput by remember { mutableStateOf("") }
@@ -88,7 +91,10 @@ fun UtilitiesTabView(
     var optionPool by remember { mutableStateOf("Pizza, Sushi, Hambúrguer") }
     var pickedOption by remember { mutableStateOf("—") }
 
-    val qrMatrix = remember(qrText) { QrCodeGenerator.encode(qrText.ifBlank { "Central" }) }
+    val qrTooLong = qrText.toByteArray().size > QrCodeGenerator.MAX_BYTES
+    val qrMatrix = remember(qrText) {
+        if (qrTooLong) null else QrCodeGenerator.encode(qrText.ifBlank { "Central" })
+    }
     val pickedColor = Color(red.toInt(), green.toInt(), blue.toInt())
     val hexColor = String.format("#%02X%02X%02X", red.toInt(), green.toInt(), blue.toInt())
 
@@ -99,7 +105,7 @@ fun UtilitiesTabView(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item {
+        if (section == UtilitySection.QR) item {
             SpotlightBentoCard(cornerRadius = 18.dp) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     StudioEyebrow("Gerador de QR Code Offline")
@@ -116,9 +122,11 @@ fun UtilitiesTabView(
                             .padding(vertical = 4.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Canvas(
+                        if (qrMatrix == null) {
+                            Text("Texto longo demais. O limite é de ${QrCodeGenerator.MAX_BYTES} bytes.")
+                        } else Canvas(
                             modifier = Modifier
-                                .size(176.dp)
+                                .size(232.dp)
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(Color.White)
                                 .padding(10.dp)
@@ -142,7 +150,7 @@ fun UtilitiesTabView(
             }
         }
 
-        item {
+        if (section == UtilitySection.TEXT) item {
             SpotlightBentoCard(cornerRadius = 18.dp) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     StudioEyebrow("Texto, JSON, Base64 & Comparador")
@@ -195,7 +203,7 @@ fun UtilitiesTabView(
             }
         }
 
-        item {
+        if (section == UtilitySection.COLOR) item {
             SpotlightBentoCard(cornerRadius = 18.dp) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     StudioEyebrow("Seletor de Cores, Gradiente & Régua Virtual")
@@ -237,7 +245,7 @@ fun UtilitiesTabView(
             }
         }
 
-        item {
+        if (section == UtilitySection.DRAW) item {
             SpotlightBentoCard(cornerRadius = 18.dp) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     StudioEyebrow("Sorteios, Dados, Moeda, UUID & Nomes")

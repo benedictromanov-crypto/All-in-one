@@ -4,12 +4,11 @@ Kotlin + Jetpack Compose utility toolkit scaffolded for the imported repository 
 
 > **Import Note:** The original repository only contained a placeholder `README.md` (`# All-in-one`) with no source code, schemas, or APIs to migrate. This project provides a complete, working Android starter app ready to use or extend with your source code and specifications.
 
-## Included Utilities
-- **Hub**: Asymmetric Bento dashboard with live status badges, spotlight cards, and customizable appearance.
-- **Calculator**: Live recursive-descent expression parser (`+ − × ÷ ( ) % .`), error shake feedback, copy action, and session tape history.
-- **Unit Converter**: Instant conversion across Length, Mass, Temperature, Volume, Data, and Speed with animated swap, precision controls, and full equivalents table.
-- **Timer & Stopwatch**: Monotonic coroutine countdown timer with radial brass/cobalt dial & presets, plus stopwatch with fastest/slowest lap splits.
-- **Tools (Scratchpad & Generators)**: Temporary session text buffer with stats & transforms (`UPPER`, `lower`, `Title`, `Trim`, `Sort`, `Dedupe`), `SecureRandom` password generator with strength meter, dice/coin rollers, and random range picker.
+## Ferramentas
+Catálogo com busca e categorias: calculadora e 18 calculadoras específicas, conversor, cronômetro, relógio mundial, lanterna, nível, contador, sorteios, QR Code, texto, cores, bases numéricas, romanos, hash, cofre, PDF e IA.
+
+## Configuração do Firebase
+Sem `google_app_id`, `google_api_key`, `project_id` e `default_web_client_id` em `app/src/main/res/values/`, o app abre no modo local (só ferramentas). Esses valores ficam no console do Firebase, em Configurações do projeto.
 
 ## Design & Motion Craft
 Translated into native Jetpack Compose from the requested references:

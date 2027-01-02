@@ -193,7 +193,7 @@ fun PreferencesSheet(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 StudioEyebrow(stringResource(R.string.settings_default_category))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    UnitCategory.entries.take(6).forEach { cat ->
+                    UnitCategory.entries.forEach { cat ->
                         FilterChip(
                             selected = prefs.defaultCategory == cat,
                             onClick = { onSelectDefaultCategory(cat) },
